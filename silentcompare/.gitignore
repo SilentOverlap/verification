@@ -1,0 +1,4 @@
+node_modules/
+.preview/
+.playwright-browsers/
+.pnpm-store/

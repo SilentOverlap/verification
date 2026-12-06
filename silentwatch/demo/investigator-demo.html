@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Add fictional watchlist entries and see how SilentWatch alerts both investigators when a partner adds a matching entry.">
+<title>Investigator demo | SilentWatch</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css?v=site-review">
+<link rel="stylesheet" href="investigator-demo.css?v=watch-activity">
+<script src="investigator-demo.js?v=clear-history" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap bar">
+  <a class="brand" href="index.html"><img src="mark.svg" alt=""><span>Silent<span class="accent">Overlap</span></span></a>
+  <nav aria-label="Demo navigation"><a class="button button-outline" href="silentwatch.html">Home</a>
+    <a href="silentwatch.html#example">Back to the example</a>
+    <a data-receiver-link href="receiving-agency-demo.html">Partner agency view</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1" class="wrap investigator-preview">
+<div id="silentoverlap-investigator" class="so-shell">
+  <header class="so-top">
+    <div class="so-brand">
+      <img class="so-mark" src="mark.svg" alt="">
+      <span>Silent<span class="so-accent">Watch</span></span>
+    </div>
+    <span class="so-badge">Interactive demo</span>
+  </header>
+  <nav class="so-nav" aria-label="Investigator workspace">
+    <button type="button" aria-current="page" data-screen="intake">Watchlist entries</button>
+    <button type="button" data-screen="receipt" disabled>Watchlist activity</button>
+  </nav>
+
+  <section class="so-page" data-page="intake" aria-labelledby="so-intake-title">
+    <div class="so-heading">
+      <p class="so-kicker">Investigator workspace</p>
+      <h1 id="so-intake-title">Watchlist entries</h1>
+      <p class="so-muted">Add fictional addresses to Agency A’s watchlist for ongoing monitoring. This demo runs in your browser and saves nothing when you leave. For a one-time comparison, use <a href="silentcompare.html">SilentCompare</a>.</p>
+    </div>
+    <noscript><p class="so-muted">Enable JavaScript to try the demo.</p></noscript>
+    <form class="so-layout" autocomplete="off" novalidate>
+      <div class="so-form">
+        <label for="so-case">Investigation number</label>
+        <input id="so-case" value="DEMO-A-042" maxlength="160" required>
+        <label for="so-addresses">Cryptocurrency addresses</label>
+        <textarea id="so-addresses" rows="5" aria-describedby="so-address-help" spellcheck="false" autocapitalize="none" autocorrect="off" required>0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
+        <p id="so-address-help" class="so-field-note">Enter one address per line. You can mix Ethereum, Bitcoin, TRON, BNB, XRP, Solana, and Monero. The demo performs a basic format check. It does not verify an address on a network or establish who controls it.</p>
+
+        <fieldset class="so-routing" aria-describedby="so-consent-help">
+          <legend>Send me alerts for these entries</legend>
+          <p class="so-field-note" id="so-consent-help">Check the addresses you want alerts for. Both investigators must opt in for a matching address. Each sees their own address and the partner agency. Changing the investigation or recipients clears these choices.</p>
+          <div class="so-consents" data-consents></div>
+        </fieldset>
+        <fieldset id="so-watchlist-routing" class="so-routing">
+          <legend>Recipients</legend>
+          <label class="so-option">
+            <input type="radio" name="routing" value="network" checked>
+            <span><strong>Network-wide</strong><small>Monitor for overlap across all eligible participating agencies.</small></span>
+          </label>
+          <label class="so-option">
+            <input type="radio" name="routing" value="selected">
+            <span><strong>Selected agencies</strong><small>Limit monitoring to the agencies you select.</small></span>
+          </label>
+          <div class="so-agencies" hidden>
+            <label><input type="checkbox" name="agency" value="Harbor Investigations" data-agency="harbor"> Harbor Investigations</label>
+            <label><input type="checkbox" name="agency" value="North County Cyber Unit" data-agency="north"> North County Cyber Unit</label>
+            <label><input type="checkbox" name="agency" value="West Ridge Investigations" data-agency="west"> West Ridge Investigations</label>
+          </div>
+        </fieldset>
+
+        <p class="so-error" role="alert" hidden></p>
+      </div>
+
+      <aside class="so-panel" aria-labelledby="so-review-title">
+        <div class="so-panel-top">
+          <h2 id="so-review-title">Submission summary</h2>
+        </div>
+        <dl class="so-details" aria-live="polite">
+          <div><dt>Address lines</dt><dd data-lines>3</dd></div>
+          <div class="so-quota-row">
+            <dt>Quota units
+              <span class="so-info">
+                <button type="button" class="so-info-button" aria-label="About quota units" aria-expanded="false" aria-controls="so-intake-quota-info" aria-describedby="so-intake-quota-info">
+                  <span class="so-info-mark" aria-hidden="true">i</span>
+                </button>
+                <span class="so-info-tip" id="so-intake-quota-info" role="tooltip" hidden>Each address line uses one quota unit, including duplicates. The cost is the same for one or many agencies. Quotas help curb spam and repeated bulk lookups.</span>
+              </span>
+            </dt>
+            <dd><span data-quota>3</span> of <span data-quota-budget>100</span></dd>
+          </div>
+          <div><dt>Agencies</dt><dd data-recipient-count>3</dd></div>
+        </dl>
+        <button type="submit" class="so-primary" disabled>Add to sample watchlist</button>
+      </aside>
+    </form>
+  </section>
+
+  <section class="so-page so-alerts" data-alerts aria-labelledby="so-alert-heading" hidden>
+    <p class="so-kicker">Agency A · Fictional timeline</p>
+    <h1 id="so-alert-heading">Watchlist activity</h1>
+    <div class="so-layout">
+      <div>
+        <div role="status" aria-atomic="true">
+          <h2 data-stage>Day 1 · Watchlist submitted</h2>
+          <p data-alert-status tabindex="-1">No alerts to display.</p>
+          <code class="so-address" data-match-notice hidden></code>
+        </div>
+        <p class="so-field-note">Monitoring continues automatically. An alert already sent cannot be recalled.</p>
+        <a data-receiver-receipt href="receiving-agency-demo.html">View the partner’s workspace</a>
+      </div>
+      <fieldset class="so-panel" disabled data-controls>
+        <legend>Try a later entry</legend>
+        <p class="so-field-note" data-event></p>
+        <code class="so-address" data-sample></code>
+        <label class="so-option"><input type="checkbox" data-local-consent><span>Alert me for this entry</span></label>
+        <p class="so-field-note" data-missing hidden>This sample address is absent from your submission.</p>
+        <label class="so-option"><input type="checkbox" data-partner-consent><span data-partner-label></span></label>
+        <button type="button" class="so-primary" data-advance>Advance demo to day 8</button>
+      </fieldset>
+    </div>
+  </section>
+  <section class="so-page so-receipt-section" data-page="receipt" aria-labelledby="so-receipt-title" hidden>
+    <div class="so-heading">
+      <h2 id="so-receipt-title">Submission receipt</h2>
+      <p class="so-muted">This receipt confirms setup only.</p>
+    </div>
+    <div class="so-layout">
+      <div class="so-receipt">
+        <div class="so-progress-heading" aria-live="polite" aria-atomic="true">
+          <h2 data-status>Processing</h2>
+          <span data-progress-label>0 of 3 agencies</span>
+        </div>
+        <progress aria-label="Agency confirmations received" value="0" max="3"></progress>
+        <p class="so-field-note" data-progress-note>Waiting for completion receipts.</p>
+      </div>
+      <aside class="so-panel" aria-labelledby="so-receipt-detail">
+        <div class="so-panel-top">
+          <h2 id="so-receipt-detail">Request details</h2>
+        </div>
+        <dl class="so-details">
+          <div><dt>Request ID</dt><dd data-result-id></dd></div>
+          <div><dt>Investigation</dt><dd data-result-case></dd></div>
+          <div><dt>Monitoring</dt><dd data-result-mode></dd></div>
+          <div><dt>Routing</dt><dd data-result-routing></dd></div>
+          <div><dt>Sample recipients</dt><dd data-result-agencies></dd></div>
+          <div class="so-quota-row">
+            <dt>Quota units used
+              <span class="so-info">
+                <button type="button" class="so-info-button" aria-label="About quota units" aria-expanded="false" aria-controls="so-receipt-quota-info" aria-describedby="so-receipt-quota-info">
+                  <span class="so-info-mark" aria-hidden="true">i</span>
+                </button>
+                <span class="so-info-tip" id="so-receipt-quota-info" role="tooltip" hidden>Each address line uses one quota unit, including duplicates. The cost is the same for one or many agencies. Quotas help curb spam and repeated bulk lookups.</span>
+              </span>
+            </dt>
+            <dd data-result-quota></dd>
+          </div>
+          <div><dt>Remaining sample quota</dt><dd data-result-quota-remaining></dd></div>
+        </dl>
+        <p class="so-field-note">Investigation numbers stay with the agency that entered them.</p>
+      </aside>
+    </div>
+  </section>
+</div>
+</main>
+<footer class="wrap bar">
+  <a href="silentwatch.html#interest">Contact the project team</a>
+  <a href="privacy.html">Privacy Policy</a>
+  <a href="terms.html">Terms of Use</a>
+  <span>silentoverlap.com</span>
+</footer>
+</body>
+</html>

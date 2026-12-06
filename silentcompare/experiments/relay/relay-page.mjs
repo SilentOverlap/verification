@@ -1,0 +1,355 @@
+import { inviteHost, joinInvite } from '../session/session.mjs';
+import { comparisonItems } from '../browser-psi/psi.mjs';
+
+const $ = id => document.getElementById(id);
+// The skip link is ordinary navigation. Never carry tracking parameters into an invitation.
+let fragment = location.hash === '#main' ? '' : location.hash.slice(1);
+if (fragment.length > 2048) fragment = 'invalid';
+if (fragment || location.search) history.replaceState(null, '', location.pathname);
+const controller = new AbortController();
+const transientStatuses = [502, 503, 504];
+const reconnecting = 'Connection interrupted. Retrying…';
+let id;
+let authorization;
+let host;
+let peer;
+let busy = false;
+let expiry;
+let timing;
+let completed = false;
+
+function backgroundParticipant(options) {
+  const worker = new Worker('./psi-worker.js');
+  let pending;
+  let closed = false;
+  function close() {
+    if (closed) return;
+    closed = true;
+    worker.terminate();
+    pending?.reject(new Error('Comparison stopped'));
+    pending = undefined;
+    options = undefined;
+  }
+  worker.onerror = worker.onmessageerror = close;
+  worker.onmessage = ({ data }) => {
+    if (!pending || data.failed || data.stage !== pending.stage) return close();
+    pending.resolve(data.result);
+    pending = undefined;
+  };
+  function call(stage, value) {
+    return new Promise((resolve, reject) => {
+      if (closed || pending) throw Error('Comparison unavailable');
+      pending = { stage, resolve, reject };
+      worker.postMessage({ stage, value });
+    });
+  }
+  return {
+    offer() {
+      const result = call('offer', options);
+      options = undefined;
+      return result;
+    },
+    reply: value => call('reply', value),
+    finish: value => call('finish', value),
+    close,
+  };
+}
+
+function status(message) {
+  $('status').textContent = message;
+}
+
+function clear() {
+  clearTimeout(expiry);
+  timing = undefined;
+  fragment = '';
+  controller.abort();
+  host?.close();
+  peer?.close();
+  host = undefined;
+  peer = undefined;
+  authorization = undefined;
+  for (const name of ['begin', 'outgoing', 'verification', 'advance', 'result']) $(name).hidden = true;
+  for (const name of ['outbound', 'incoming']) $(name).value = '';
+  $('verification-code').textContent = '';
+  $('copy-status').textContent = '';
+  $('receipt-status').textContent = '';
+  $('matches').replaceChildren();
+  $('end').hidden = false;
+}
+
+function expire() {
+  clear();
+  status('This session expired. Start a new session to compare again.');
+}
+
+function stopped() {
+  if (timing && timing.now() >= timing.expires) expire();
+  return controller.signal.aborted;
+}
+
+function begin(clock) {
+  const remaining = clock.expires - clock.now();
+  if (remaining <= 0 || remaining > 600_000) throw new Error('Invalid expiry');
+  timing = clock;
+  $('begin').hidden = true;
+  $('end').hidden = false;
+  expiry = setTimeout(expire, remaining);
+}
+
+function elapsedClock() {
+  // Some phones suspend monotonic time while asleep. Compare elapsed durations,
+  // never absolute device time against the server's timestamp.
+  const monotonic = performance.now(), wall = Date.now();
+  return () => Math.max(Math.floor(performance.now() - monotonic), Date.now() - wall);
+}
+
+function synchronize({ time, expires }, elapsed) {
+  if (!Number.isSafeInteger(time) || !Number.isSafeInteger(expires) || expires <= time || expires - time > 600_000) {
+    throw new Error('Invalid relay timing');
+  }
+  // Count the whole request toward expiry so network latency never lengthens the local window.
+  return { expires, now: () => time + elapsed() };
+}
+
+async function run(action) {
+  if (stopped() || busy) return;
+  busy = true;
+  try {
+    await action();
+  } catch {
+    if (!stopped()) {
+      endSession();
+      status('This session ended or could not continue. Start a new session with your partner.');
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+async function relay(method, stage = '', data, token = authorization) {
+  const headers = {};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  const body = data === undefined ? undefined : JSON.stringify(data);
+  const attempts = method === 'POST' ? 1 : 3;
+  const previousStatus = $('status').textContent;
+  try {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (stopped()) controller.signal.throwIfAborted();
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(4_000)]);
+      try {
+        const response = await fetch('/relay/' + id + stage, {
+          method, headers, signal, body, redirect: 'error', credentials: 'omit', cache: 'no-store',
+        });
+        if (response.ok) return response.status === 204 ? undefined : await response.json();
+        if (!transientStatuses.includes(response.status)) break;
+        await response.body?.cancel();
+      } catch (error) {
+        if (controller.signal.aborted || !(error instanceof TypeError || error.name === 'TimeoutError')) throw error;
+      }
+      if (attempt + 1 < attempts) {
+        if (!completed) status(reconnecting);
+        await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+      }
+    }
+    throw new Error('Relay unavailable');
+  } finally {
+    if (!controller.signal.aborted && $('status').textContent === reconnecting) status(previousStatus);
+  }
+}
+
+async function checkPartnerReceipt() {
+  const field = $('receipt-status');
+  field.textContent = 'Waiting for your partner’s browser to confirm receipt.';
+  const deadline = performance.now() + 30_000;
+  try {
+    await relay('PUT', '/done', {});
+    while (!controller.signal.aborted && performance.now() < deadline) {
+      const receipt = await relay('GET', '/done');
+      if (receipt?.confirmed === true) {
+        if (!controller.signal.aborted) field.textContent = 'Your partner’s browser confirmed receipt.';
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 750));
+    }
+  } catch {
+    // A missing confirmation does not change the result calculated in this browser.
+  }
+  if (!controller.signal.aborted) {
+    field.textContent = 'Partner receipt could not be confirmed. Check with your partner.';
+  }
+}
+
+async function receive(stage) {
+  while (!controller.signal.aborted) {
+    const message = await relay('GET', stage);
+    if (message) return message;
+    await new Promise(resolve => setTimeout(resolve, 400));
+  }
+  controller.signal.throwIfAborted();
+}
+
+function verify() {
+  $('copy-status').textContent = '';
+  $('outbound').value = '';
+  $('outgoing').hidden = true;
+  $('verification-code').textContent = peer.code;
+  $('verification').hidden = false;
+  $('verification-heading').focus();
+  status('');
+}
+
+$('copy-invite').addEventListener('click', async () => {
+  const link = $('outbound');
+  if (stopped() || !link.value || $('outgoing').hidden) return;
+  try {
+    await navigator.clipboard.writeText(link.value);
+    if (!stopped() && link.value) $('copy-status').textContent = 'Link copied.';
+  } catch {
+    if (stopped() || !link.value) return;
+    link.focus();
+    link.select();
+    $('copy-status').textContent = 'Copy the selected link manually.';
+  }
+});
+
+$('create').addEventListener('click', () => run(async () => {
+  let access;
+  const created = await inviteHost({
+    async register(session) {
+      id = session;
+      const started = elapsedClock();
+      const registered = await relay('POST', '', {});
+      controller.signal.throwIfAborted();
+      authorization = registered.host;
+      access = registered.invite;
+      const timing = synchronize(registered, started);
+      begin(timing);
+      return timing;
+    },
+  });
+  if (stopped()) return created.close();
+  host = created;
+  const { invitation } = host;
+  const url = new URL(location.origin + location.pathname);
+  url.hash = encodeURIComponent(JSON.stringify({ invitation, access }));
+  $('outbound').value = url.href;
+  $('outgoing').hidden = false;
+  status('Waiting for your partner to join.');
+  const accepted = await host.accept(await receive('/response'));
+  if (stopped()) return accepted.close();
+  peer = accepted;
+  verify();
+}));
+
+$('join').addEventListener('click', () => run(async () => {
+  $('end').hidden = false;
+  const encoded = fragment;
+  fragment = '';
+  const link = JSON.parse(decodeURIComponent(encoded));
+  const { invitation, access } = link;
+  if (Object.keys(link).length !== 2 || !invitation || Object.keys(invitation).length !== 4 ||
+      typeof access !== 'string' || !/^[0-9a-f]{64}$/.test(access)) throw Error('Invalid invitation');
+  id = invitation.session;
+  const joined = await joinInvite(invitation, {
+    async claim(response) {
+      const started = elapsedClock();
+      const joined = await relay('POST', '/join', { ...response, expires: invitation.expires }, access);
+      controller.signal.throwIfAborted();
+      authorization = joined.guest;
+      if (joined.expires !== invitation.expires) throw new Error('Invitation expiry mismatch');
+      const timing = synchronize(joined, started);
+      begin(timing);
+      return timing.now;
+    },
+  });
+  if (stopped()) return joined.participant.close();
+  peer = joined.participant;
+  verify();
+}));
+
+$('codes-match').addEventListener('click', () => {
+  run(() => {
+    peer.confirmDisplayedCodeMatch();
+    $('verification-code').textContent = '';
+    $('verification').hidden = true;
+    $('advance').hidden = false;
+    $('incoming').focus();
+  });
+});
+
+$('advance').addEventListener('submit', event => {
+  event.preventDefault();
+  run(async () => {
+    const input = $('incoming');
+    const text = input.value;
+    try {
+      comparisonItems(text);
+    } catch (error) {
+      input.setAttribute('aria-invalid', 'true');
+      status(error.message);
+      input.focus();
+      return;
+    }
+    input.removeAttribute('aria-invalid');
+    input.value = '';
+    $('advance').hidden = true;
+    status('Waiting for your partner to agree.');
+    await relay('PUT', '/consent', await peer.consent());
+    await peer.receiveConsent(await receive('/consent'));
+    status('Waiting for your partner’s comparison.');
+    await relay('PUT', '/offer', await peer.offer(text, backgroundParticipant));
+    await relay('PUT', '/reply', await peer.reply(await receive('/offer')));
+    const reply = await receive('/reply');
+    status('Checking your partner’s reply…');
+    let items;
+    try {
+      items = await peer.finish(reply);
+    } catch {
+      if (!controller.signal.aborted) {
+        endSession();
+        status('Your browser could not verify the reply. No results were shown here. Start a new session with your partner.');
+      }
+      return;
+    }
+    if (stopped()) return;
+    completed = true;
+    $('matches').replaceChildren(...items.map(item => {
+      const entry = document.createElement('li');
+      entry.textContent = item;
+      return entry;
+    }));
+    $('result').hidden = false;
+    status(items.length ? 'Comparison complete.' : 'No shared items.');
+    await checkPartnerReceipt();
+  });
+});
+
+function endSession() {
+  if (authorization && !completed) {
+    fetch('/relay/' + id, {
+      method: 'DELETE', headers: { Authorization: 'Bearer ' + authorization }, keepalive: true,
+      redirect: 'error', credentials: 'omit', cache: 'no-store',
+    }).catch(() => {});
+  }
+  clear();
+}
+
+window.addEventListener('pagehide', endSession);
+document.addEventListener('visibilitychange', stopped);
+document.addEventListener('resume', stopped);
+window.addEventListener('focus', stopped);
+window.addEventListener('pageshow', event => {
+  stopped();
+  if (event.persisted) location.replace('./relay-session.html');
+});
+
+$('end').addEventListener('click', event => {
+  event.preventDefault();
+  endSession();
+  location.assign('./relay-session.html');
+});
+
+$('create').hidden = !!fragment;
+$('join').hidden = !fragment;

@@ -1,0 +1,382 @@
+(() => {
+  const root = document.getElementById('silentoverlap-investigator');
+  const form = root.querySelector('form');
+  const caseInput = root.querySelector("#so-case");
+  const addressInput = root.querySelector("#so-addresses");
+  const error = root.querySelector('.so-error');
+  const agencies = Array.from(form.querySelectorAll('[name=agency]'));
+  const agencyChoices = form.querySelector('.so-agencies');
+  const sample = '0x' + 'b2'.repeat(20);
+  const alertPanel = root.querySelector('[data-alerts]');
+  const localConsent = root.querySelector('[data-local-consent]');
+  const partnerConsent = root.querySelector('[data-partner-consent]');
+  const advance = root.querySelector('[data-advance]');
+  const choices = root.querySelector('[data-consents]');
+  const consentByAddress = new Map();
+  const links = document.querySelectorAll('[data-receiver-link], [data-receiver-receipt]');
+  let scope;
+  function receiverLinks(active) {
+    // The fragment selects a fictional scene only. Never pass form values or case numbers.
+    const scene = active ? '#' + receipt.agency + '-' + (receipt.alert ? 'alert' : 'quiet') : '';
+    for (const a of links) a.href = 'receiving-agency-demo.html' + scene;
+  }
+  const nav = Array.from(root.querySelectorAll('[data-screen]'));
+  const pages = Array.from(root.querySelectorAll('[data-page]'));
+  const progress = root.querySelector('progress');
+  const text = (name, value) => { root.querySelector('[data-' + name + ']').textContent = String(value); };
+  const sampleQuota = 100;
+  let receipt;
+  let completionTimer;
+  let sequence = 145;
+
+  function show(screen) {
+    if (screen === 'receipt' && !receipt) return;
+    for (const item of nav) {
+      if (item.dataset.screen === screen) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+    for (const page of pages) page.hidden = page.dataset.page !== screen;
+    alertPanel.hidden = screen !== 'receipt';
+    receiverLinks(!alertPanel.hidden);
+    if (screen === 'intake') updateSummary();
+  }
+
+  const base58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  const xrplBase58 = 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
+  const bech32 = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+  const bech32Generators = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+  const bech32m = 0x2bc830a3;
+
+  function decodeNumber(value, alphabet) {
+    let result = 0n;
+    const radix = BigInt(alphabet.length);
+    for (const char of value) {
+      const digit = alphabet.indexOf(char);
+      if (digit < 0) return null;
+      result = result * radix + BigInt(digit);
+    }
+    return result;
+  }
+
+  function decodeBase58(value, alphabet = base58) {
+    let number = decodeNumber(value, alphabet);
+    if (number === null) return [];
+    const bytes = [];
+    while (number > 0n) {
+      bytes.push(Number(number & 255n));
+      number >>= 8n;
+    }
+    for (const char of value) {
+      if (char !== alphabet[0]) break;
+      bytes.push(0);
+    }
+    return bytes.reverse();
+  }
+
+  function isIcapAddress(value) {
+    const normalized = value.toUpperCase();
+    if (!/^XE[0-9]{2}[0-9A-Z]{30,31}$/.test(normalized)) return false;
+    const account = normalized.slice(4);
+    const number = decodeNumber(account, '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+    const checksum = (account + normalized.slice(0, 4)).replace(/[A-Z]/g, char => String(char.charCodeAt(0) - 55));
+    return number < (1n << 160n) && BigInt(checksum) % 97n === 1n;
+  }
+
+  function bech32Checksum(prefix, words) {
+    const codes = Array.from(prefix, char => char.charCodeAt(0));
+    let checksum = 1;
+    for (const word of [...codes.map(code => code >> 5), 0, ...codes.map(code => code & 31), ...words]) {
+      const top = checksum >>> 25;
+      checksum = ((checksum & 0x1ffffff) << 5) ^ word;
+      for (const [index, generator] of bech32Generators.entries()) {
+        if ((top >>> index) & 1) checksum ^= generator;
+      }
+    }
+    return checksum;
+  }
+
+  function bech32ByteLength(words) {
+    const bits = words.length * 5;
+    const padding = bits % 8;
+    if (padding > 4 || (words.at(-1) & ((1 << padding) - 1)) !== 0) return -1;
+    return Math.floor(bits / 8);
+  }
+
+  function isBech32Address(value) {
+    const lower = value.toLowerCase();
+    const match = /^(bc|tb|bcrt|bnb|tbnb|sp|tsp)1([a-z0-9]{7,})$/.exec(lower);
+    if (!match || (value !== lower && value !== value.toUpperCase())) return false;
+
+    const [, prefix, data] = match;
+    const words = Array.from(data, char => bech32.indexOf(char));
+    if (words.includes(-1)) return false;
+    const payload = words.slice(0, -6);
+    const checksum = bech32Checksum(prefix, words);
+    if (prefix === 'bnb' || prefix === 'tbnb') {
+      return checksum === 1 && bech32ByteLength(payload) === 20;
+    }
+
+    const [version, ...program] = payload;
+    const byteLength = bech32ByteLength(program);
+    if (prefix === 'sp' || prefix === 'tsp') {
+      return checksum === bech32m && version === 0 && byteLength === 66;
+    }
+    if (version === 0) return checksum === 1 && (byteLength === 20 || byteLength === 32);
+    return checksum === bech32m && version <= 16 && byteLength >= 2 && byteLength <= 40;
+  }
+
+  function isMoneroAddress(value) {
+    // CryptoNote encodes eight-byte blocks as eleven characters and the final five bytes as seven.
+    const prefixes = value.length === 95 ? [18, 24, 36, 42, 53, 63] : [19, 25, 54];
+    for (let offset = 0; offset < value.length; offset += 11) {
+      const block = value.slice(offset, offset + 11);
+      const fullBlock = block.length === 11;
+      const number = decodeNumber(block, base58);
+      if (number === null || number >= (1n << (fullBlock ? 64n : 40n))) return false;
+      if (offset === 0 && !prefixes.includes(Number(number >> 56n))) return false;
+    }
+    return true;
+  }
+
+  function isXrpAddress(value) {
+    if (!/^[rXT]/.test(value)) return false;
+    const bytes = decodeBase58(value, xrplBase58);
+    if (value.startsWith('r')) return bytes.length === 25 && bytes[0] === 0;
+    if (bytes.length !== 35) return false;
+    const [prefix, network] = bytes;
+    const validPrefix = (prefix === 0x05 && network === 0x44) || (prefix === 0x04 && network === 0x93);
+    const tagFlag = bytes[22];
+    const reserved = bytes.slice(tagFlag === 0 ? 23 : 27, 31);
+    return validPrefix && (tagFlag === 0 || tagFlag === 1) && reserved.every(byte => byte === 0);
+  }
+
+  function isAddressFormat(value) {
+    // The longest supported format is a test-network Bitcoin Silent Payments address.
+    if (!/^[0-9a-z]{14,117}$/i.test(value)) return false;
+    if (/^(?:0x)?(?:41)?[0-9a-f]{40}$/i.test(value)) return true; // EVM or TRON hex
+    if (isIcapAddress(value) || isBech32Address(value)) return true;
+    if (value.length === 95 || value.length === 106) return isMoneroAddress(value);
+    if (value.length > 47) return false;
+
+    const bytes = decodeBase58(value);
+    if (bytes.length === 32) return true; // Solana account or program-derived address
+    if (bytes.length === 25 && [0x00, 0x05, 0x6f, 0xc4, 0x41].includes(bytes[0])) return true; // BTC or TRON
+    return isXrpAddress(value);
+  }
+
+  function submission() {
+    const routing = form.elements.routing.value;
+    const addresses = addressInput.value.split(/\r\n?|\n/)
+      .map((line, index) => ({value: line.trim(), lineNumber: index + 1}))
+      .filter(address => address.value);
+    const recipients = routing === 'network' ? agencies : agencies.filter(input => input.checked);
+    return {routing, addresses, recipients};
+  }
+
+  function updateSummary() {
+    const {routing, addresses, recipients} = submission();
+    const nextScope = JSON.stringify([caseInput.value.trim(), routing, recipients.map(a => a.dataset.agency)]);
+    const entries = new Set(addresses.slice(0, sampleQuota).map(a => a.value));
+    if (scope !== nextScope || entries.size !== consentByAddress.size ||
+        [...entries].some(value => !consentByAddress.has(value))) {
+      const previous = new Map(consentByAddress);
+      consentByAddress.clear();
+      choices.replaceChildren();
+      for (const value of entries) {
+        const label = document.createElement('label');
+        label.className = 'so-option';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = scope === nextScope && previous.get(value)?.checked === true;
+        consentByAddress.set(value, box);
+        const code = document.createElement('code');
+        code.className = 'so-address';
+        code.textContent = value;
+        label.append(box, code);
+        choices.append(label);
+      }
+      scope = nextScope;
+    }
+    agencyChoices.hidden = routing !== 'selected';
+    text('lines', addresses.length);
+    text('quota', addresses.length);
+    text('recipient-count', recipients.length);
+    error.hidden = true;
+  }
+
+  function updateProgress() {
+    const done = receipt.completed === receipt.total;
+    root.querySelector('[data-controls]').disabled = !done;
+    progress.max = receipt.total;
+    progress.value = receipt.completed;
+    text('status', done ? 'Monitoring active' : 'Processing');
+    const agencyLabel = receipt.total === 1 ? 'agency' : 'agencies';
+    text('progress-label', receipt.completed + ' of ' + receipt.total + ' ' + agencyLabel);
+    text('progress-note', done ? 'All recipients returned a completion receipt.' : 'Waiting for completion receipts.');
+  }
+
+  function renderAlert(allowed) {
+    receipt.alert = allowed;
+    const notice = root.querySelector('[data-match-notice]');
+    notice.hidden = !allowed;
+    notice.textContent = allowed ? sample : '';
+    text('alert-status', allowed ? 'Both investigators receive an alert. Your partner is ' + receipt.partner + '.' : 'No alerts to display.');
+    receiverLinks(true);
+  }
+  function timeline(later) {
+    receipt.later = later;
+    text('stage', later ? 'Day 8 · Monitoring continues' : 'Day 1 · Watchlist submitted');
+    text('event', receipt.partner + (later ? ' added this sample address on day 8.' : ' will add this sample address on day 8.'));
+    localConsent.disabled = later || !receipt.includesSample;
+    partnerConsent.disabled = later;
+    advance.textContent = later ? 'Replay from day 1' : 'Advance demo to day 8';
+    renderAlert(later && receipt.includesSample && localConsent.checked && partnerConsent.checked);
+  }
+  advance.addEventListener('click', () => {
+    timeline(!receipt.later);
+    root.querySelector('[data-alert-status]').focus();
+  });
+  localConsent.addEventListener('change', () => {
+    if (receipt.entry === consentByAddress.get(sample)) receipt.entry.checked = localConsent.checked;
+  });
+  function scheduleProgress() {
+    if (receipt.completed === receipt.total) return;
+    completionTimer = setTimeout(() => {
+      receipt.completed += 1;
+      updateProgress();
+      scheduleProgress();
+    }, 850);
+  }
+
+  for (const info of root.querySelectorAll('.so-info')) {
+    const button = info.querySelector('button');
+    const tip = info.querySelector('[role=tooltip]');
+    let hovered = false;
+    let pinned = false;
+    let dismissed = false;
+
+    function updateTip() {
+      const visible = !dismissed && (hovered || pinned || button.matches(':focus-visible'));
+      tip.hidden = !visible;
+      button.setAttribute('aria-expanded', String(visible));
+    }
+
+    function dismissTip() {
+      pinned = false;
+      dismissed = true;
+      updateTip();
+    }
+
+    info.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      hovered = true;
+      dismissed = false;
+      updateTip();
+    });
+    info.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'touch') return;
+      hovered = false;
+      updateTip();
+    });
+    button.addEventListener('focus', () => {
+      dismissed = false;
+      updateTip();
+    });
+    button.addEventListener('blur', () => {
+      pinned = false;
+      updateTip();
+    });
+    button.addEventListener('click', () => {
+      if (pinned) {
+        dismissTip();
+      } else {
+        pinned = true;
+        dismissed = false;
+        updateTip();
+      }
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!tip.hidden && !info.contains(event.target)) dismissTip();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !tip.hidden) dismissTip();
+    });
+  }
+
+  for (const item of nav) item.addEventListener('click', () => show(item.dataset.screen));
+  form.addEventListener('input', updateSummary);
+  form.addEventListener('change', updateSummary);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const {routing, addresses, recipients} = submission();
+    const caseNumber = caseInput.value.trim();
+    let problem;
+    if (!caseNumber) problem = ['Enter an investigation number.', caseInput];
+    else if (!addresses.length) problem = ['Enter at least one sample address.', addressInput];
+    else if (addresses.length > 100) problem = ['Use up to 100 address lines in one submission.', addressInput];
+    else {
+      const invalidAddress = addresses.find(address => !isAddressFormat(address.value));
+      if (invalidAddress) {
+        problem = ['Check the cryptocurrency address format on line ' + invalidAddress.lineNumber + '.', addressInput];
+      } else if (!recipients.length) problem = ['Select at least one agency.', agencies[0]];
+    }
+    if (problem) {
+      error.textContent = problem[0];
+      error.hidden = false;
+      problem[1].focus();
+      return;
+    }
+
+    clearTimeout(completionTimer);
+    const requestId = 'SO-DEMO-' + String(sequence++).padStart(4, '0');
+    const entry = consentByAddress.get(sample);
+    receipt = {agency: recipients[0].dataset.agency, partner: recipients[0].value, entry,
+      includesSample: !!entry, completed: 0, total: recipients.length};
+    text('sample', sample);
+    text('partner-label', 'Simulate the partner opting in');
+    localConsent.checked = !!entry?.checked;
+    root.querySelector('[data-missing]').hidden = !!entry;
+    partnerConsent.checked = false;
+    timeline(false);
+    text('result-id', requestId);
+    text('result-agencies', recipients.map(input => input.value).join(', '));
+    text('result-case', caseNumber);
+    text('result-mode', 'Ongoing watchlist');
+    const routingLabel = {
+      network: 'Network-wide',
+      selected: 'Selected agencies',
+    };
+    text('result-routing', routingLabel[routing]);
+    text('result-quota', addresses.length);
+    text('result-quota-remaining', sampleQuota - addresses.length);
+    nav[1].disabled = false;
+    updateProgress();
+    show('receipt');
+    nav[1].focus();
+    scheduleProgress();
+  });
+  // A document in the back/forward cache can retain form values and hidden
+  // receipt text even with autocomplete disabled. Restore only the fixtures.
+  function clearDemo() {
+    clearTimeout(completionTimer);
+    receipt = undefined;
+    sequence = 145;
+    scope = undefined;
+    consentByAddress.clear();
+    form.reset();
+    error.textContent = '';
+    for (const field of root.querySelectorAll('[data-page="receipt"] dd, [data-match-notice], [data-alert-status], [data-event]')) {
+      field.textContent = '';
+    }
+    localConsent.checked = partnerConsent.checked = false;
+    nav[1].disabled = true;
+    show('intake');
+  }
+  window.addEventListener('pagehide', clearDemo);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) clearDemo();
+  });
+  updateSummary();
+  text('quota-budget', sampleQuota);
+  form.querySelector('[type=submit]').disabled = false;
+})();

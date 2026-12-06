@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>SilentCompare · Automatic delivery preview</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./navigation.mjs"></script>
+<script type="module" src="./relay-session.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a href="./relay-session.html">Silent<span>Compare</span></a><a class="home-link" href="https://silentoverlap.com/" data-home-link>SilentOverlap home</a></header>
+<main id="main" tabindex="-1">
+<h1>Compare with a partner</h1>
+<p class="note"><strong>Use fictional data in this preview.</strong> We recommend keeping personal, confidential, and sensitive data out of this preview. Share the invitation privately. Keep both tabs open. The session and results expire ten minutes after the invitation is created.</p>
+<noscript>Enable JavaScript to create or join a comparison.</noscript>
+<section id="begin" aria-label="Start a session">
+<button id="create" type="button" hidden>Create invitation</button>
+<button id="join" type="button" hidden>Join session</button>
+</section>
+<section id="outgoing" hidden>
+<label for="outbound">Invitation link for your partner</label>
+<textarea id="outbound" rows="3" readonly spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+<button id="copy-invite" type="button">Copy invitation link</button>
+<span id="copy-status" role="status"></span>
+<p class="hint">Send your partner this link. Keep both lists inside SilentCompare.</p>
+</section>
+<section id="verification" aria-labelledby="verification-heading" hidden>
+<h2 id="verification-heading" tabindex="-1">Check the pairing code</h2>
+<p id="code-help" class="verification-warning"><strong>Confirm only if every group matches.</strong> Compare the code with your partner over a separate trusted channel, such as a phone call. This check helps verify you’re connected to the right person. If anything differs, end the session.</p>
+<p><strong id="verification-code"></strong></p>
+<button id="codes-match" type="button" aria-describedby="code-help">Codes match</button>
+</section>
+<form id="advance" autocomplete="off" hidden>
+<label for="incoming">Your fictional list, one item per line</label>
+<textarea id="incoming" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="list-limit"></textarea>
+<p id="list-limit" class="hint">Up to 128 distinct items. Use the same capitalization and punctuation. Spaces at the start and end of each line are ignored.</p>
+<p id="consent-description"><strong>Compare only with someone you trust.</strong> After you both agree, each person sees only the matches. Your full list stays in this browser. A partner can test guesses by including them in their list.</p>
+<button type="submit" aria-describedby="consent-description">Agree and compare</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="result" hidden aria-labelledby="result-heading">
+<h2 id="result-heading">Shared items</h2>
+<ul id="matches"></ul>
+<p id="receipt-status" role="status"></p>
+</section>
+<a id="end" href="./relay-session.html" hidden>End session and start over</a>
+<nav aria-label="Information"><a href="https://silentoverlap.com/privacy.html#silentcompare" target="_blank" rel="noopener noreferrer">Privacy Policy (new tab)</a> · <a href="https://silentoverlap.com/terms.html" target="_blank" rel="noopener noreferrer">Terms of Use (new tab)</a></nav>
+</main>
+</body>
+</html>

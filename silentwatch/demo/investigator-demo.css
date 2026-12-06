@@ -1,0 +1,345 @@
+.so-shell {
+    --so-shell: #101d30;
+    --so-surface: var(--dark);
+    --so-panel: #142238;
+    --so-ink: var(--ink);
+    --so-muted: var(--muted);
+    --so-edge: var(--line);
+    --so-action: var(--mint);
+    --so-on-action: var(--dark);
+    --so-error: #ff9da8;
+    box-sizing: border-box;
+    color: var(--so-ink);
+    border: 1px solid var(--so-edge);
+    border-radius: 14px;
+    background: var(--so-surface);
+    font: 1rem/1.5 system-ui, sans-serif;
+  }
+  .so-shell *, .so-shell *::before,
+  .so-shell *::after { box-sizing: inherit; }
+  .so-shell [hidden] { display: none !important; }
+  .so-shell .so-top {
+    min-height: 62px;
+    padding: .65rem max(1rem, 4%);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .55rem 1.2rem;
+    background: var(--so-shell);
+    border-radius: 13px 13px 0 0;
+  }
+  .so-shell .so-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    letter-spacing: -.03em;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .so-shell .so-mark { width: 32px; height: auto; }
+  .so-shell .so-accent { color: var(--so-action); }
+  .so-shell .so-badge {
+    background: var(--so-panel);
+    border: 1px solid var(--so-edge);
+    color: var(--so-muted);
+    border-radius: 999px;
+    font-size: .78rem;
+    padding: .15rem .6rem;
+  }
+  .so-shell .so-nav {
+    display: flex;
+    flex-wrap: wrap;
+    padding-inline: max(1rem, 4%);
+    gap: 1.35rem;
+    border-bottom: 1px solid var(--so-edge);
+  }
+  .so-shell button, .so-shell input,
+  .so-shell textarea { font: inherit; }
+  .so-shell button:not(:disabled) { cursor: pointer; }
+  .so-shell .so-nav button {
+    padding: .8rem 0 .65rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--so-muted);
+    font-size: .9rem;
+    font-weight: 600;
+  }
+  .so-shell .so-nav button[aria-current] {
+    border-bottom-color: var(--so-action);
+    color: var(--so-action);
+  }
+  .so-shell button:disabled { opacity: .55; }
+  .so-shell .so-page { padding: clamp(1rem, 4%, 2.4rem); }
+  .so-shell .so-heading { margin-bottom: 1.55rem; }
+  .so-shell h1, .so-shell h2,
+  .so-shell p, .so-shell dl { margin: 0; }
+  .so-shell h1 {
+    font-size: clamp(1.6rem, 4vw, 2.25rem);
+    line-height: 1.18;
+    letter-spacing: -.035em;
+    font-weight: 680;
+    margin: .24rem 0 .45rem;
+  }
+  .so-shell h2 { font-size: 1rem; font-weight: 680; }
+  .so-shell .so-kicker {
+    color: var(--so-action);
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+  }
+  .so-shell .so-muted, .so-shell .so-field-note {
+    color: var(--so-muted);
+    font-size: .88rem;
+  }
+  .so-shell .so-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: clamp(1rem, 4%, 2.6rem);
+    align-items: start;
+  }
+  .so-shell .so-form { min-width: 0; }
+  .so-shell .so-form > label,
+  .so-shell legend { font-size: .95rem; font-weight: 650; }
+  .so-shell .so-form > label { display: block; margin-bottom: .35rem; }
+  .so-shell .so-form > input, .so-shell textarea {
+    width: 100%;
+    min-height: 42px;
+    margin-bottom: 1.1rem;
+    padding: .63rem .72rem;
+    background: var(--so-surface);
+    color: var(--so-ink);
+    border: 1px solid var(--so-edge);
+    border-radius: 7px;
+  }
+  .so-shell textarea {
+    resize: vertical;
+    overflow-wrap: anywhere;
+    margin-bottom: .35rem;
+    font: .875rem/1.55 ui-monospace, Consolas, monospace;
+  }
+  .so-shell .so-routing {
+    margin: 1.2rem 0 0;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    display: grid;
+    gap: .5rem;
+  }
+  .so-shell legend { padding: 0; margin-bottom: .35rem; }
+  .so-shell .so-option {
+    display: flex;
+    gap: .65rem;
+    align-items: flex-start;
+    min-height: 44px;
+    padding: .4rem .55rem;
+    border: 1px solid var(--so-edge);
+    border-radius: 7px;
+  }
+  .so-shell .so-option:has(:checked) { background: var(--so-panel); }
+  .so-shell :is([type=radio], [type=checkbox]) { accent-color: var(--so-action); }
+  .so-shell .so-option input { margin-top: .32rem; }
+  .so-shell .so-option strong { display: block; font-size: .88rem; }
+  .so-shell .so-option small { display: block; color: var(--so-muted); font-size: .79rem; }
+  .so-shell .so-agencies { display: grid; padding: .25rem .3rem; }
+  .so-shell .so-agencies label { display: flex; gap: .5rem; align-items: center; min-height: 38px; }
+  .so-shell .so-panel {
+    background: var(--so-panel);
+    border: 1px solid var(--so-edge);
+    border-radius: 10px;
+    padding: 1.05rem;
+  }
+  .so-shell .so-panel-top {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-bottom: .7rem;
+  }
+  .so-shell .so-panel-top :is(i, svg) { color: var(--so-action); }
+  .so-shell .so-details > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .7rem;
+    justify-content: space-between;
+    padding-block: .55rem;
+    border-top: 1px solid var(--so-edge);
+    font-size: .875rem;
+  }
+  .so-shell .so-details dt { color: var(--so-muted); }
+  .so-shell .so-details dd { margin: 0; font-weight: 680; overflow-wrap: anywhere; }
+  .so-shell .so-panel .so-field-note { margin-top: .65rem; }
+  .so-shell .so-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    min-height: 44px;
+    border-radius: 7px;
+    padding: .55rem .95rem;
+    margin-top: 1rem;
+    font-size: .9rem;
+    font-weight: 680;
+  }
+  .so-shell .so-primary {
+    width: 100%;
+    border: 1px solid var(--so-action);
+    background: var(--so-action);
+    color: var(--so-on-action);
+  }
+  .so-shell .so-error { color: var(--so-error); margin-top: .5rem; font-size: .88rem; }
+  .so-shell .so-progress-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .4rem 1rem;
+    align-items: center;
+  }
+  .so-shell [data-progress-label] { color: var(--so-muted); font-size: .88rem; }
+  .so-shell progress { width: 100%; accent-color: var(--so-action); margin-top: .6rem; }
+  @media (max-width: 620px) {
+    .so-shell .so-layout { grid-template-columns: 1fr; }
+    .so-shell .so-page { padding-block: 1.1rem; }
+  }
+
+.investigator-preview { padding-block: clamp(1.3rem, 5vw, 3.5rem); }
+.so-shell .so-option input,
+.so-shell .so-agencies input { position: static; opacity: 1; }
+.so-shell .so-option input + span {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+}
+.so-shell :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.so-shell .so-result {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+}
+.so-shell .so-result h2 { max-width: none; }
+.so-shell .so-address {
+  display: block;
+  margin-top: .25rem;
+  color: var(--so-ink);
+  overflow-wrap: anywhere;
+}
+.so-shell .so-local-case { font-size: .88rem; }
+.so-shell .so-consents { display: grid; gap: .5rem; min-width: 0; }
+.so-shell .so-consents .so-address { min-width: 0; margin: 0; font-size: .85rem; }
+.so-shell .so-receipt-section { border-top: 1px solid var(--so-edge); }
+.so-shell .so-alerts .so-layout { margin-top: 1.25rem; }
+.so-shell .so-alerts .so-panel { min-width: 0; margin: 0; }
+.so-shell .so-alerts .so-panel legend { padding-inline: .35rem; }
+.so-shell .so-alerts .so-field-note { margin-block: .75rem; }
+.so-shell .so-alerts .so-option { margin-block: .6rem; }
+.so-shell .so-alerts [data-match-notice] { color: var(--so-action); }
+.so-shell .so-alerts a { display: inline-block; padding-block: .5rem; }
+.so-shell .so-alerts h2 { margin-block: .25rem .5rem; font-size: 1.25rem; }
+.so-shell .so-alerts .so-primary { margin: 0; }
+.so-shell .so-alerts [data-alert-status]:focus-visible { outline: 2px solid var(--mint); }
+.so-shell [data-notice] { display: grid; gap: .7rem; }
+
+.so-demo-switch {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin-top: .85rem;
+  padding: .3rem 1rem;
+  border: 1px dashed #a75e71;
+  border-radius: 8px;
+  background: #251b2a;
+  color: #ff9da8;
+  font-size: .9rem;
+}
+.so-demo-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: .2em;
+}
+.so-demo-switch a:focus-visible { outline-color: currentColor; }
+
+.so-demo-scenarios {
+  display: flex;
+  margin: 0 0 .85rem;
+}
+.so-demo-scenarios fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+}
+.so-demo-scenarios label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  margin: 0;
+}
+.so-demo-scenarios input {
+  position: static;
+  opacity: 1;
+  color: inherit;
+  accent-color: currentColor;
+}
+.so-demo-scenarios input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.so-shell .so-details > .so-quota-row {
+  position: relative;
+  align-items: center;
+}
+.so-shell .so-quota-row dt {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+.so-shell .so-info-button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--so-action);
+}
+.so-shell .so-info-mark {
+  display: grid;
+  place-items: center;
+  width: 1.12rem;
+  height: 1.12rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 700 .75rem/1 system-ui, sans-serif;
+}
+.so-shell .so-info-button:hover .so-info-mark,
+.so-shell .so-info-button[aria-expanded="true"] .so-info-mark {
+  background: var(--so-action);
+  color: var(--so-on-action);
+}
+.so-shell .so-info-tip {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: calc(50% + 14px);
+  inset-inline-start: 0;
+  width: min(100%, 16rem);
+  padding: .65rem .75rem;
+  border: 1px solid var(--so-edge);
+  border-radius: 8px;
+  background: var(--so-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .28);
+  color: var(--so-ink);
+  font-size: .82rem;
+  font-weight: 400;
+}
