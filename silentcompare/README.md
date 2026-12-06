@@ -35,11 +35,18 @@ Open the printed loopback address in two browser contexts on one computer. Use o
 | How are keys, consent and encrypted messages handled? | [Session](experiments/session/session.mjs) |
 | What runs in the browser and its worker? | [Page](experiments/relay/relay-page.mjs) and [worker](experiments/relay/psi-worker.mjs) |
 | What enters the temporary mailbox? | [Relay](experiments/relay/relay.mjs) and [hosting adapter](cloudflare/compare-relay.mjs) |
+| How are repeated requests handled? | [Request checks](cloudflare/relay-admission.mjs) and [counter simulations](cloudflare/relay-admission.test.mjs) |
 | What happens when a message is altered or delivery fails? | [Browser tests](experiments/relay/resilience.test.mjs) |
 
 The relay can see routing, timing, temporary access credentials, public keys and encrypted messages. Session messages are held in memory until cancellation, expiration or bilateral completion. A short receipt can remain for up to 30 seconds. Infrastructure may separately process connection information. The [privacy notice](https://silentoverlap.com/privacy.html) also describes the separate website inquiry form.
 
 The checks do not establish that a participant entered truthful data. A partner can test guesses. A modified browser, compromised device or changed website can defeat assumptions. Simultaneous receipt is not guaranteed. Verification of ordered responses is one protocol check, not a proof of security against all malicious participants.
+
+## Traffic limits
+
+Cloudflare applies separate counters to requests from the same connection IP address at each location. The current settings allow 30 invitation creations and joins combined per minute. Each ten-second window allows 900 reads, 180 writes and 60 cancellation requests in separate counters. These are approximate limits. People sharing a network may share the allowance.
+
+The counters use no list items, session identifiers or access credentials as keys. A limited read or write can retry twice, using the same encrypted message for a write. Creating and joining are never replayed automatically. The local preview server does not enforce Cloudflare limits. The tests simulate the counters and browser responses. Verifying browser files cannot establish the deployed settings.
 
 ## Review and feedback
 

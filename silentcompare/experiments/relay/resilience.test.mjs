@@ -158,6 +158,79 @@ test('reordered reply sealed by a dishonest guest never releases host results', 
   });
 });
 
+const limited = { status: 429, headers: { 'Retry-After': '1' } };
+
+test('rate limit delays reads and identical writes, then both browsers finish', { timeout: 25_000 }, async () => {
+  await trial(async ({ pair }) => {
+    const { host, guest } = await pair();
+    const times = { GET: [], PUT: [] };
+    const bodies = [];
+    await guest.route('**/relay/*/consent', route => {
+      const request = route.request();
+      const method = request.method();
+      if (method === 'PUT') bodies.push(request.postData());
+      times[method].push(performance.now());
+      return times[method].length === 1 ? route.fulfill(limited) : route.continue();
+    });
+    await enter(host, fixture.shared);
+    await enter(guest, fixture.shared);
+    await guest.getByText(/Waiting to retry/).waitFor();
+    await Promise.all([shared(host), shared(guest), partnerConfirmed(host), partnerConfirmed(guest)]);
+    for (const attempts of Object.values(times)) {
+      assert.ok(attempts[1] - attempts[0] >= 950);
+    }
+    assert.equal(bodies.length, 2);
+    assert.ok(bodies[0] === bodies[1]);
+  });
+});
+
+test('rate limit retries stop after three attempts and clear the session', { timeout: 20_000 }, async () => {
+  await trial(async ({ pair }) => {
+    const { guest } = await pair();
+    let writes = 0;
+    await guest.route('**/relay/*/consent', route => {
+      writes++;
+      return route.fulfill(limited);
+    });
+    await enter(guest, fixture.shared);
+    await stopped(guest, /Wait a minute/);
+    assert.equal(writes, 3);
+  });
+});
+
+test('rate limit wait ends on expiration without a late retry', { timeout: 20_000 }, async () => {
+  await trial(async ({ pair }) => {
+    const { guest } = await pair([0, 0]);
+    let writes = 0;
+    await guest.route('**/relay/*/consent', route => {
+      writes++;
+      return route.fulfill({ status: 429, headers: { 'Retry-After': '10' } });
+    });
+    await enter(guest, fixture.shared);
+    await guest.getByText(/Waiting to retry/).waitFor();
+    await guest.clock.fastForward(601_000);
+    await stopped(guest, /This session expired/);
+    assert.equal(writes, 1);
+  });
+});
+
+test('rate limit never replays an invitation POST', { timeout: 15_000 }, async () => {
+  await trial(async ({ origin }) => {
+    const page = await browser.newPage();
+    try {
+      let posts = 0;
+      await page.route('**/relay/*', route => {
+        if (route.request().method() === 'POST') posts++;
+        return route.fulfill(limited);
+      });
+      await page.goto(origin + '/relay-session.html');
+      await page.click('#create');
+      await stopped(page, /Wait a minute/);
+      assert.equal(posts, 1);
+    } finally { await page.close(); }
+  });
+});
+
 test('transient loss of a final write acknowledgment and reply recovers without repeating the comparison', { timeout: 25_000 }, async () => {
   await trial(async ({ pair, mailbox }) => {
     const { host, guest, traffic } = await pair();

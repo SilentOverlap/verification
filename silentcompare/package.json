@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build-preview.mjs",
     "verify": "node scripts/verify.mjs",
-    "test": "node scripts/build-preview.mjs && node --test compare.test.mjs experiments/session/session.test.mjs experiments/browser-psi/padding.test.mjs experiments/browser-psi/proof-evaluation.test.mjs experiments/relay/relay.test.mjs experiments/relay/resilience.test.mjs",
+    "test": "node scripts/build-preview.mjs && node --test compare.test.mjs experiments/session/session.test.mjs experiments/browser-psi/padding.test.mjs experiments/browser-psi/proof-evaluation.test.mjs experiments/relay/relay.test.mjs experiments/relay/resilience.test.mjs cloudflare/relay-admission.test.mjs",
     "start": "node scripts/serve-preview.mjs"
   },
   "dependencies": {

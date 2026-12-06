@@ -9,6 +9,8 @@ if (fragment || location.search) history.replaceState(null, '', location.pathnam
 const controller = new AbortController();
 const transientStatuses = [502, 503, 504];
 const reconnecting = 'Connection interrupted. Retrying…';
+const coolingDown = 'Too many requests from this network. Waiting to retry…';
+class RateLimited extends Error {}
 let id;
 let authorization;
 let host;
@@ -117,14 +119,30 @@ async function run(action) {
   busy = true;
   try {
     await action();
-  } catch {
+  } catch (error) {
     if (!stopped()) {
       endSession();
-      status('This session ended or could not continue. Start a new session with your partner.');
+      status(error instanceof RateLimited
+        ? 'Too many requests from this network. Wait a minute, then start a new session with your partner.'
+        : 'This session ended or could not continue. Start a new session with your partner.');
     }
   } finally {
     busy = false;
   }
+}
+
+function waitForRetry(ms) {
+  const { signal } = controller;
+  signal.throwIfAborted();
+  return new Promise(resolve => {
+    const timer = setTimeout(finish, ms);
+    function finish() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    }
+    signal.addEventListener('abort', finish, { once: true });
+  });
 }
 
 async function relay(method, stage = '', data, token = authorization) {
@@ -143,6 +161,17 @@ async function relay(method, stage = '', data, token = authorization) {
           method, headers, signal, body, redirect: 'error', credentials: 'omit', cache: 'no-store',
         });
         if (response.ok) return response.status === 204 ? undefined : await response.json();
+        if (response.status === 429) {
+          // Only repeat an idempotent operation, using the original sealed message.
+          const seconds = response.headers.get('Retry-After');
+          await response.body?.cancel();
+          if ((method !== 'GET' && method !== 'PUT') || attempt + 1 >= attempts) throw new RateLimited();
+          if (stopped()) controller.signal.throwIfAborted();
+          if (!completed) status(coolingDown);
+          const delay = /^(?:[1-9]|10)$/.test(seconds) ? Number(seconds) : 10;
+          await waitForRetry(delay * 1000);
+          continue;
+        }
         if (!transientStatuses.includes(response.status)) break;
         await response.body?.cancel();
       } catch (error) {
@@ -150,12 +179,12 @@ async function relay(method, stage = '', data, token = authorization) {
       }
       if (attempt + 1 < attempts) {
         if (!completed) status(reconnecting);
-        await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+        await waitForRetry(300 * (attempt + 1));
       }
     }
     throw new Error('Relay unavailable');
   } finally {
-    if (!controller.signal.aborted && $('status').textContent === reconnecting) status(previousStatus);
+    if (!controller.signal.aborted && [reconnecting, coolingDown].includes($('status').textContent)) status(previousStatus);
   }
 }
 
