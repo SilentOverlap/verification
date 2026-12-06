@@ -259,6 +259,8 @@
 .so-shell .so-alerts a { display: inline-block; padding-block: .5rem; }
 .so-shell .so-alerts h2 { margin-block: .25rem .5rem; font-size: 1.25rem; }
 .so-shell .so-alerts .so-primary { margin: 0; }
+.so-shell .so-term { border-left: 3px solid var(--so-action); padding-left: .75rem; margin-block: .85rem; font-size: .94rem; }
+.so-shell .so-term[data-expired] { border-color: var(--so-error); }
 .so-shell .so-alerts [data-alert-status]:focus-visible { outline: 2px solid var(--mint); }
 .so-shell [data-notice] { display: grid; gap: .7rem; }
 

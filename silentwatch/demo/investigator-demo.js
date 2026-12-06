@@ -18,6 +18,9 @@
   const cancelClose = root.querySelector('[data-cancel-close]');
   const closed = root.querySelector('[data-closed]');
   const current = root.querySelector('[data-current]');
+  const limited = root.querySelector('[data-limited]');
+  const term = root.querySelector('[data-term]');
+  const renew = root.querySelector('[data-renew]');
   const links = document.querySelectorAll('[data-receiver-link], [data-receiver-receipt]');
   function receiverLinks(active) {
     // The fragment selects a fictional scene only. Never pass form values or case numbers.
@@ -216,12 +219,20 @@
     text('active-count', count);
     text('monitoring', receipt.closed ? 'Monitoring has stopped.' :
       !count ? 'Watchlist empty. Monitoring has stopped.' :
+      receipt.expired ? 'Monitoring stopped when authorization expired. Neither side gets new alerts.' :
       receipt.completed < receipt.total ? 'Checking with partner agencies…' :
       !enabled ? 'All alerts paused.' :
       enabled + (enabled === 1 ? ' address' : ' addresses') + ' with alerts on.' +
       (enabled < count ? ' ' + (count - enabled) + ' paused.' : ''));
     root.querySelector('[data-missing]').hidden = receipt.entries.has(sample);
-    if (receipt.alert && !receipt.earlier && !receipt.entries.get(sample)) {
+    if (receipt.limited) {
+      renew.hidden = receipt.closed || !receipt.expired || !count;
+      if (!count) {
+        term.hidden = advance.hidden = true;
+        text('event', 'No entries remain. Start a new demo to try another check.');
+      }
+    }
+    if (receipt.alert && !receipt.earlier && (receipt.expired || !receipt.entries.get(sample))) {
       receipt.earlier = true;
       text('alert-status', 'Earlier alert from ' + receipt.partner + '. Both investigators received this alert.');
       text('receiver-receipt', 'View the partner’s earlier alert (new tab)');
@@ -282,7 +293,7 @@
         receipt.entries.set(value, next);
         toggle.textContent = next ? 'Pause alerts' : 'Resume alerts';
         monitoring();
-        text('change', next ? 'Alerts enabled for future checks.' : 'Alerts paused for this address.');
+        text('change', next ? (receipt.expired ? 'Alerts will resume only if you renew.' : 'Alerts enabled for future checks.') : 'Alerts paused for this address.');
       });
       remove.addEventListener('click', () => {
         receipt.entries.delete(value);
@@ -305,7 +316,33 @@
 
   function timeline(later) {
     if (receipt.closed) return;
+    if (receipt.limited && later) {
+      if (!receipt.entries.size || receipt.expired || receipt.finished) return;
+      partnerConsent.disabled = true;
+      text('settings-label', 'Partner settings');
+      advance.hidden = true;
+      if (!receipt.renewed) {
+        receipt.expired = true;
+        text('stage', 'Day 8 · Authorization expired');
+        text('event', 'No check ran on day 8.');
+        term.toggleAttribute('data-expired', true);
+        text('term', 'Review your entries in Manage watchlist. Renew only if this case still needs monitoring. Paused entries will stay paused.');
+        monitoring();
+        return;
+      }
+      receipt.finished = true;
+      text('stage', 'Day 9 · New watchlist check');
+      text('event', 'The demo ends here. Select Demo setup to try another scenario.');
+      const allowed = receipt.entries.get(sample) === true && partnerConsent.checked;
+      if (allowed || !receipt.earlier) renderAlert(allowed);
+      return;
+    }
     receipt.later = later;
+    advance.hidden = receipt.limited && !receipt.entries.size;
+    renew.hidden = true;
+    term.hidden = !receipt.limited || !receipt.entries.size;
+    term.removeAttribute('data-expired');
+    text('term', receipt.limited ? 'Monitoring is authorized through day 7. It will stop before the day 8 check.' : '');
     text('stage', later ? 'Day 8 · Watchlist check' : 'Day 1 · Watchlist added');
     root.querySelector('[data-scenario]').hidden = receipt.current;
     text('event', receipt.current ? 'The partner has the sample address on day 1.' :
@@ -316,7 +353,23 @@
     renderAlert((later || receipt.current) && receipt.completed === receipt.total &&
       receipt.entries.get(sample) === true && partnerConsent.checked);
   }
+  renew.addEventListener('click', () => {
+    if (!receipt?.expired || receipt.closed || !receipt.entries.size || alertPanel.hidden) return;
+    receipt.expired = false;
+    receipt.renewed = true;
+    renew.hidden = true;
+    term.removeAttribute('data-expired');
+    text('stage', 'Day 8 · Authorization renewed');
+    text('term', 'Monitoring is authorized through day 14. Renewal does not repeat missed checks.');
+    text('event', 'Run a new check on day 9 with your current alert settings.');
+    text('change', '');
+    advance.hidden = false;
+    advance.textContent = 'Run day 9 check';
+    monitoring();
+    advance.focus();
+  });
   advance.addEventListener('click', () => {
+    if (!receipt || receipt.closed || controls.disabled || advance.hidden) return;
     timeline(!receipt.later);
     root.querySelector('[data-alert-status]').focus();
   });
@@ -415,7 +468,7 @@
     const requestId = 'SO-DEMO-' + String(sequence++).padStart(4, '0');
     receipt = {agency: recipients[0].dataset.agency, partner: recipients[0].value,
       entries: new Map(addresses.map(a => [a.value, true])), current: current.checked,
-      completed: 0, total: recipients.length, closed: false};
+      completed: 0, total: recipients.length, closed: false, limited: limited.checked};
     promptClosure(false);
     closed.hidden = true;
     management.hidden = controls.hidden = false;
@@ -428,7 +481,7 @@
     text('result-id', requestId);
     text('result-agencies', recipients.map(input => input.value).join(', '));
     text('result-case', caseNumber);
-    text('result-mode', 'Ongoing watchlist');
+    text('result-mode', receipt.limited ? 'Authorized through day 7 at setup' : 'Ongoing watchlist');
     const routingLabel = {
       network: 'Network-wide',
       selected: 'Selected agencies',

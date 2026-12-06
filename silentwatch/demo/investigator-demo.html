@@ -7,8 +7,8 @@
 <title>Investigator demo | SilentWatch</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css?v=site-review">
-<link rel="stylesheet" href="investigator-demo.css?v=case-closure">
-<script src="investigator-demo.js?v=case-closure" defer></script>
+<link rel="stylesheet" href="investigator-demo.css?v=authorization-expiry">
+<script src="investigator-demo.js?v=authorization-expiry" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -96,6 +96,9 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
         <details><summary>Try a current match</summary>
           <label class="so-option"><input type="checkbox" data-current><span>The partner already has the second sample address on day 1.</span></label>
         </details>
+        <details><summary>Try automatic expiry</summary>
+          <label class="so-option"><input type="checkbox" data-limited><span>Authorize monitoring through day 7 only. On day 8, checks stop until you renew.</span></label>
+        </details>
       </aside>
     </form>
   </section>
@@ -117,7 +120,9 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
       <fieldset class="so-panel" disabled data-controls>
         <legend>Demo timeline</legend>
         <p class="so-field-note" data-event></p>
+        <p class="so-term" data-term hidden></p>
         <button type="button" class="so-primary" data-advance>Skip to day 8</button>
+        <button type="button" class="so-primary" data-renew hidden>Renew through day 14</button>
         <details data-scenario><summary data-settings-label>Change the partner’s settings</summary>
           <label class="so-option"><input type="checkbox" data-partner-consent checked><span>Partner allows alerts for this address</span></label>
           <code class="so-address" data-sample></code>
