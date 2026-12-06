@@ -7,8 +7,8 @@
 <title>Investigator demo | SilentWatch</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css?v=site-review">
-<link rel="stylesheet" href="investigator-demo.css?v=watch-activity">
-<script src="investigator-demo.js?v=clear-history" defer></script>
+<link rel="stylesheet" href="investigator-demo.css?v=watch-manage">
+<script src="investigator-demo.js?v=watch-manage" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -16,7 +16,7 @@
   <a class="brand" href="index.html"><img src="mark.svg" alt=""><span>Silent<span class="accent">Overlap</span></span></a>
   <nav aria-label="Demo navigation"><a class="button button-outline" href="silentwatch.html">Home</a>
     <a href="silentwatch.html#example">Back to the example</a>
-    <a data-receiver-link href="receiving-agency-demo.html">Partner agency view</a>
+    <a target="_blank" rel="noopener noreferrer" data-receiver-link href="receiving-agency-demo.html">Partner view (new tab)</a>
   </nav>
 </header>
 <main id="main" tabindex="-1" class="wrap investigator-preview">
@@ -29,15 +29,15 @@
     <span class="so-badge">Interactive demo</span>
   </header>
   <nav class="so-nav" aria-label="Investigator workspace">
-    <button type="button" aria-current="page" data-screen="intake">Watchlist entries</button>
+    <button type="button" aria-current="page" data-screen="intake">Demo setup</button>
     <button type="button" data-screen="receipt" disabled>Watchlist activity</button>
   </nav>
 
   <section class="so-page" data-page="intake" aria-labelledby="so-intake-title">
     <div class="so-heading">
       <p class="so-kicker">Investigator workspace</p>
-      <h1 id="so-intake-title">Watchlist entries</h1>
-      <p class="so-muted">Add fictional addresses to Agency A’s watchlist for ongoing monitoring. This demo runs in your browser and saves nothing when you leave. For a one-time comparison, use <a href="silentcompare.html">SilentCompare</a>.</p>
+      <h1 id="so-intake-title">Add to your watchlist</h1>
+      <p class="so-muted">Use the fictional entries below to try Agency A’s watchlist. Leaving the page clears the demo.</p>
     </div>
     <noscript><p class="so-muted">Enable JavaScript to try the demo.</p></noscript>
     <form class="so-layout" autocomplete="off" novalidate>
@@ -48,22 +48,19 @@
         <textarea id="so-addresses" rows="5" aria-describedby="so-address-help" spellcheck="false" autocapitalize="none" autocorrect="off" required>0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
 0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
 bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
-        <p id="so-address-help" class="so-field-note">Enter one address per line. You can mix Ethereum, Bitcoin, TRON, BNB, XRP, Solana, and Monero. The demo performs a basic format check. It does not verify an address on a network or establish who controls it.</p>
-
-        <fieldset class="so-routing" aria-describedby="so-consent-help">
-          <legend>Send me alerts for these entries</legend>
-          <p class="so-field-note" id="so-consent-help">Check the addresses you want alerts for. Both investigators must opt in for a matching address. Each sees their own address and the partner agency. Changing the investigation or recipients clears these choices.</p>
-          <div class="so-consents" data-consents></div>
-        </fieldset>
+        <p id="so-address-help" class="so-field-note">One address per line. Keep the sample entries to see a match.</p>
+        <details><summary>Supported address formats</summary>
+          <p>Mix Ethereum, Bitcoin, TRON, BNB, XRP, Solana and Monero addresses. The demo checks basic formatting only.</p>
+        </details>
         <fieldset id="so-watchlist-routing" class="so-routing">
-          <legend>Recipients</legend>
+          <legend>Check for matches with</legend>
           <label class="so-option">
             <input type="radio" name="routing" value="network" checked>
-            <span><strong>Network-wide</strong><small>Monitor for overlap across all eligible participating agencies.</small></span>
+            <span>All eligible agencies</span>
           </label>
           <label class="so-option">
             <input type="radio" name="routing" value="selected">
-            <span><strong>Selected agencies</strong><small>Limit monitoring to the agencies you select.</small></span>
+            <span>Selected agencies</span>
           </label>
           <div class="so-agencies" hidden>
             <label><input type="checkbox" name="agency" value="Harbor Investigations" data-agency="harbor"> Harbor Investigations</label>
@@ -77,7 +74,7 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
 
       <aside class="so-panel" aria-labelledby="so-review-title">
         <div class="so-panel-top">
-          <h2 id="so-review-title">Submission summary</h2>
+          <h2 id="so-review-title">Review and add</h2>
         </div>
         <dl class="so-details" aria-live="polite">
           <div><dt>Address lines</dt><dd data-lines>3</dd></div>
@@ -94,7 +91,11 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
           </div>
           <div><dt>Agencies</dt><dd data-recipient-count>3</dd></div>
         </dl>
-        <button type="submit" class="so-primary" disabled>Add to sample watchlist</button>
+        <p class="so-field-note" id="so-consent-help">Adding an address enables alerts for current and future matches. Both sides need alerts on to be notified.</p>
+        <button type="submit" class="so-primary" aria-describedby="so-consent-help" disabled>Add to watchlist</button>
+        <details><summary>Try a current match</summary>
+          <label class="so-option"><input type="checkbox" data-current><span>The partner already has the second sample address on day 1.</span></label>
+        </details>
       </aside>
     </form>
   </section>
@@ -109,25 +110,31 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
           <p data-alert-status tabindex="-1">No alerts to display.</p>
           <code class="so-address" data-match-notice hidden></code>
         </div>
-        <p class="so-field-note">Monitoring continues automatically. An alert already sent cannot be recalled.</p>
-        <a data-receiver-receipt href="receiving-agency-demo.html">View the partner’s workspace</a>
+        <p class="so-field-note" aria-live="polite" data-monitoring></p>
+        <a data-receiver-receipt href="receiving-agency-demo.html" target="_blank" rel="noopener noreferrer">View the partner’s workspace (new tab)</a>
       </div>
       <fieldset class="so-panel" disabled data-controls>
-        <legend>Try a later entry</legend>
+        <legend>Demo timeline</legend>
         <p class="so-field-note" data-event></p>
-        <code class="so-address" data-sample></code>
-        <label class="so-option"><input type="checkbox" data-local-consent><span>Alert me for this entry</span></label>
-        <p class="so-field-note" data-missing hidden>This sample address is absent from your submission.</p>
-        <label class="so-option"><input type="checkbox" data-partner-consent><span data-partner-label></span></label>
-        <button type="button" class="so-primary" data-advance>Advance demo to day 8</button>
+        <button type="button" class="so-primary" data-advance>Skip to day 8</button>
+        <details data-scenario><summary data-settings-label>Change the partner’s settings</summary>
+          <label class="so-option"><input type="checkbox" data-partner-consent checked><span>Partner allows alerts for this address</span></label>
+          <code class="so-address" data-sample></code>
+          <p class="so-field-note" data-missing hidden>This sample address isn’t on your watchlist.</p>
+        </details>
       </fieldset>
     </div>
+    <details data-manage>
+      <summary>Manage watchlist (<span data-active-count>0</span>)</summary>
+      <p class="so-field-note">Pause alerts or remove an address from future checks. Earlier alerts cannot be recalled.</p>
+      <ul data-entries></ul>
+      <p role="status" data-change></p>
+    </details>
   </section>
-  <section class="so-page so-receipt-section" data-page="receipt" aria-labelledby="so-receipt-title" hidden>
-    <div class="so-heading">
-      <h2 id="so-receipt-title">Submission receipt</h2>
+  <section class="so-page so-receipt-section" data-page="receipt" aria-label="Submission receipt" hidden>
+    <details data-details>
+      <summary>Submission receipt and quota</summary>
       <p class="so-muted">This receipt confirms setup only.</p>
-    </div>
     <div class="so-layout">
       <div class="so-receipt">
         <div class="so-progress-heading" aria-live="polite" aria-atomic="true">
@@ -163,6 +170,7 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
         <p class="so-field-note">Investigation numbers stay with the agency that entered them.</p>
       </aside>
     </div>
+    </details>
   </section>
 </div>
 </main>

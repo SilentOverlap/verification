@@ -8,13 +8,11 @@
   const agencyChoices = form.querySelector('.so-agencies');
   const sample = '0x' + 'b2'.repeat(20);
   const alertPanel = root.querySelector('[data-alerts]');
-  const localConsent = root.querySelector('[data-local-consent]');
   const partnerConsent = root.querySelector('[data-partner-consent]');
   const advance = root.querySelector('[data-advance]');
-  const choices = root.querySelector('[data-consents]');
-  const consentByAddress = new Map();
+  const entries = root.querySelector('[data-entries]');
+  const current = root.querySelector('[data-current]');
   const links = document.querySelectorAll('[data-receiver-link], [data-receiver-receipt]');
-  let scope;
   function receiverLinks(active) {
     // The fragment selects a fictional scene only. Never pass form values or case numbers.
     const scene = active ? '#' + receipt.agency + '-' + (receipt.alert ? 'alert' : 'quiet') : '';
@@ -175,28 +173,6 @@
 
   function updateSummary() {
     const {routing, addresses, recipients} = submission();
-    const nextScope = JSON.stringify([caseInput.value.trim(), routing, recipients.map(a => a.dataset.agency)]);
-    const entries = new Set(addresses.slice(0, sampleQuota).map(a => a.value));
-    if (scope !== nextScope || entries.size !== consentByAddress.size ||
-        [...entries].some(value => !consentByAddress.has(value))) {
-      const previous = new Map(consentByAddress);
-      consentByAddress.clear();
-      choices.replaceChildren();
-      for (const value of entries) {
-        const label = document.createElement('label');
-        label.className = 'so-option';
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.checked = scope === nextScope && previous.get(value)?.checked === true;
-        consentByAddress.set(value, box);
-        const code = document.createElement('code');
-        code.className = 'so-address';
-        code.textContent = value;
-        label.append(box, code);
-        choices.append(label);
-      }
-      scope = nextScope;
-    }
     agencyChoices.hidden = routing !== 'selected';
     text('lines', addresses.length);
     text('quota', addresses.length);
@@ -209,7 +185,7 @@
     root.querySelector('[data-controls]').disabled = !done;
     progress.max = receipt.total;
     progress.value = receipt.completed;
-    text('status', done ? 'Monitoring active' : 'Processing');
+    text('status', done ? 'Setup complete' : 'Processing');
     const agencyLabel = receipt.total === 1 ? 'agency' : 'agencies';
     text('progress-label', receipt.completed + ' of ' + receipt.total + ' ' + agencyLabel);
     text('progress-note', done ? 'All recipients returned a completion receipt.' : 'Waiting for completion receipts.');
@@ -223,29 +199,78 @@
     text('alert-status', allowed ? 'Both investigators receive an alert. Your partner is ' + receipt.partner + '.' : 'No alerts to display.');
     receiverLinks(true);
   }
+  function monitoring() {
+    const count = receipt.entries.size;
+    text('active-count', count);
+    text('monitoring', !count ? 'Watchlist empty. Monitoring has stopped.' :
+      receipt.completed < receipt.total ? 'Checking with partner agencies…' :
+      'Monitoring ' + count + (count === 1 ? ' address.' : ' addresses.'));
+    root.querySelector('[data-missing]').hidden = receipt.entries.has(sample);
+  }
+
+  function manage() {
+    entries.replaceChildren();
+    for (const [value, enabled] of receipt.entries) {
+      const row = document.createElement('li');
+      const address = document.createElement('code');
+      address.className = 'so-address';
+      address.textContent = value;
+      const toggle = document.createElement('button');
+      const remove = document.createElement('button');
+      toggle.type = remove.type = 'button';
+      toggle.textContent = enabled ? 'Pause alerts' : 'Resume alerts';
+      remove.textContent = 'Remove';
+      toggle.addEventListener('click', () => {
+        const next = !receipt.entries.get(value);
+        receipt.entries.set(value, next);
+        toggle.textContent = next ? 'Pause alerts' : 'Resume alerts';
+        text('change', next ? 'Alerts enabled for future checks.' : 'Alerts paused for this address.');
+      });
+      remove.addEventListener('click', () => {
+        receipt.entries.delete(value);
+        // A repeated input is one monitored address. Preserve the original quota receipt.
+        addressInput.value = submission().addresses.filter(a => a.value !== value).map(a => a.value).join('\n');
+        const focus = row.nextElementSibling?.querySelector('button') || row.previousElementSibling?.querySelector('button');
+        row.remove();
+        monitoring();
+        text('change', 'Address removed from future checks.');
+        (focus || root.querySelector('[data-manage] summary')).focus();
+      });
+      address.id = 'entry-' + entries.children.length;
+      toggle.setAttribute('aria-describedby', address.id);
+      remove.setAttribute('aria-describedby', address.id);
+      row.append(address, toggle, remove);
+      entries.append(row);
+    }
+    monitoring();
+  }
+
   function timeline(later) {
     receipt.later = later;
-    text('stage', later ? 'Day 8 · Monitoring continues' : 'Day 1 · Watchlist submitted');
-    text('event', receipt.partner + (later ? ' added this sample address on day 8.' : ' will add this sample address on day 8.'));
-    localConsent.disabled = later || !receipt.includesSample;
-    partnerConsent.disabled = later;
-    advance.textContent = later ? 'Replay from day 1' : 'Advance demo to day 8';
-    renderAlert(later && receipt.includesSample && localConsent.checked && partnerConsent.checked);
+    text('stage', later ? 'Day 8 · Watchlist check' : 'Day 1 · Watchlist added');
+    root.querySelector('[data-scenario]').hidden = receipt.current;
+    text('event', receipt.current ? 'The partner has the sample address on day 1.' :
+      later ? 'The partner added the sample address on day 8.' : 'On day 8, a partner adds the second sample address.');
+    text('settings-label', later ? 'Partner settings · Replay to change' : 'Change the partner’s settings');
+    partnerConsent.disabled = later || receipt.current;
+    advance.textContent = later ? 'Replay from day 1' : 'Skip to day 8';
+    renderAlert((later || receipt.current) && receipt.completed === receipt.total &&
+      receipt.entries.get(sample) === true && partnerConsent.checked);
   }
   advance.addEventListener('click', () => {
     timeline(!receipt.later);
     root.querySelector('[data-alert-status]').focus();
   });
-  localConsent.addEventListener('change', () => {
-    if (receipt.entry === consentByAddress.get(sample)) receipt.entry.checked = localConsent.checked;
-  });
+
   function scheduleProgress() {
     if (receipt.completed === receipt.total) return;
     completionTimer = setTimeout(() => {
       receipt.completed += 1;
       updateProgress();
+      monitoring();
+      if (receipt.completed === receipt.total) timeline(false);
       scheduleProgress();
-    }, 850);
+    }, 350);
   }
 
   for (const info of root.querySelectorAll('.so-info')) {
@@ -329,14 +354,14 @@
 
     clearTimeout(completionTimer);
     const requestId = 'SO-DEMO-' + String(sequence++).padStart(4, '0');
-    const entry = consentByAddress.get(sample);
-    receipt = {agency: recipients[0].dataset.agency, partner: recipients[0].value, entry,
-      includesSample: !!entry, completed: 0, total: recipients.length};
+    receipt = {agency: recipients[0].dataset.agency, partner: recipients[0].value,
+      entries: new Map(addresses.map(a => [a.value, true])), current: current.checked,
+      completed: 0, total: recipients.length};
     text('sample', sample);
-    text('partner-label', 'Simulate the partner opting in');
-    localConsent.checked = !!entry?.checked;
-    root.querySelector('[data-missing]').hidden = !!entry;
-    partnerConsent.checked = false;
+    text('change', '');
+    partnerConsent.checked = true;
+    for (const item of root.querySelectorAll('details')) item.open = false;
+    manage();
     timeline(false);
     text('result-id', requestId);
     text('result-agencies', recipients.map(input => input.value).join(', '));
@@ -361,14 +386,17 @@
     clearTimeout(completionTimer);
     receipt = undefined;
     sequence = 145;
-    scope = undefined;
-    consentByAddress.clear();
+    entries.replaceChildren();
+    text('change', '');
+    text('active-count', 0);
+    text('monitoring', '');
+    for (const item of root.querySelectorAll('details')) item.open = false;
     form.reset();
     error.textContent = '';
     for (const field of root.querySelectorAll('[data-page="receipt"] dd, [data-match-notice], [data-alert-status], [data-event]')) {
       field.textContent = '';
     }
-    localConsent.checked = partnerConsent.checked = false;
+    partnerConsent.checked = true;
     nav[1].disabled = true;
     show('intake');
   }

@@ -7,7 +7,7 @@
 <title>Partner agency demo | SilentWatch</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css?v=site-review">
-<link rel="stylesheet" href="investigator-demo.css?v=watch-activity">
+<link rel="stylesheet" href="investigator-demo.css?v=watch-manage">
 <script src="receiving-agency-demo.js?v=watch-alerts" defer></script>
 </head>
 <body>
@@ -16,18 +16,17 @@
   <a class="brand" href="index.html"><img src="mark.svg" alt=""><span>Silent<span class="accent">Overlap</span></span></a>
   <nav aria-label="Demo navigation"><a class="button button-outline" href="silentwatch.html">Home</a>
     <a href="silentwatch.html#example">Back to the example</a>
-    <a href="investigator-demo.html">Submitting investigator view</a>
+    <a href="investigator-demo.html">Investigator workspace</a>
   </nav>
 </header>
 <main id="main" tabindex="-1" class="wrap investigator-preview">
-  <aside class="so-demo-switch so-demo-scenarios" aria-label="Demo controls">
-    <strong>Demo only</strong>
+  <details class="so-alternate"><summary>Try another scenario</summary>
     <fieldset id="so-sample-scenarios" aria-label="Sample scenario" disabled>
       <label><input type="radio" name="scenario" value="quiet" checked> No alert</label>
-      <label><input type="radio" name="scenario" value="alert"> Both opt in and match</label>
+      <label><input type="radio" name="scenario" value="alert"> Match with alerts on</label>
     </fieldset>
     <noscript>Enable JavaScript to switch scenarios.</noscript>
-  </aside>
+  </details>
   <div id="silentoverlap-receiver" class="so-shell">
     <header class="so-top">
       <div class="so-brand">
@@ -51,7 +50,7 @@
             <p class="so-muted">Matching address on your watchlist</p>
             <code class="so-address" data-address></code>
             <p class="so-local-case">Your agency’s investigation <strong>DEMO-B-017</strong></p>
-            <p class="so-muted">Both investigators opted in. Agency A receives a separate notice showing its own matching address and your agency’s name. Use an approved channel for follow-up.</p>
+            <p class="so-muted">Agency A sees the same address and your agency’s name. Your case number stays private. Use an approved channel for follow-up.</p>
           </div>
         </section>
 
@@ -59,8 +58,8 @@
           <div class="so-panel-top">
             <h2 id="so-incoming-title">Ongoing monitoring</h2>
           </div>
-          <p class="so-muted">SilentWatch checks new entries automatically. Both investigators must opt in for the same address before either receives an alert. A quiet watchlist does not tell you whether another agency has the address.</p>
-          <p class="so-field-note">The submission receipt reports processing only. Case numbers stay with each agency.</p>
+          <p class="so-muted">Adding an address enables current and future alerts. Both investigators need alerts on for that address. Silence doesn’t tell you whether another agency has it.</p>
+          <p class="so-field-note">This tab shows a sample scenario. Reopen it from the investigator workspace after changing the demo.</p>
         </aside>
       </div>
     </section>

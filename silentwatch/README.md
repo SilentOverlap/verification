@@ -4,14 +4,15 @@
 
 ## Follow one alert
 
-1. Open [the local workspace](demo/investigator-demo.html) from a downloaded copy in your browser. Keep the sample entries, check the second address (the one beginning with `0xb2`) and choose **Add to sample watchlist**.
-2. Wait for the simulated receipts. Leave the partner’s opt-in unchecked and choose **Advance demo to day 8**. Both views should be quiet. Use **View the partner’s workspace** to inspect the other side in a new tab.
-3. Choose **Replay from day 1** in the first tab. Enable both opt-ins and advance again. Open the partner link again to see the updated scene. Both views should now show the sample address and identify the other agency. The receipt stays the same.
-4. Repeat with either opt-in off or with the second address removed. No alert should appear. You can also use the browser’s Network panel to check that adding entries and advancing the timeline do not send the entries to a server.
+1. Download this snapshot and open the [local workspace](demo/investigator-demo.html). Keep the fictional entries and choose **Add to watchlist**. This enables current and future match alerts for the entered addresses.
+2. Choose **Skip to day 8** and open the partner’s workspace in a new tab. Both views show the matching sample address and the other agency. Each keeps its own case number.
+3. Choose **Replay from day 1**. Open **Manage watchlist** and pause alerts for the second sample address (`0xb2…`). Skip to day 8 again. Neither side should get a new alert. Reopen the partner view to see the new scene. Repeat with the partner’s alerts disabled instead.
+4. Replay from day 1. Turn the partner’s alerts back on, resume your own and choose **Remove** for the second address before advancing. The address leaves future checks and the original submission receipt stays unchanged. Removing an entry after an alert leaves that earlier alert visible. All copies of a duplicate address are removed together. Submitting again from **Demo setup** starts a fresh scenario and enables alerts for every submitted address.
+5. For a match on day 1, reload the workspace, expand **Try a current match** and select the scenario before adding the entries. Use the browser’s Network panel to confirm the form sends no addresses when you submit, pause, remove or replay.
 
 ## Inspect the code
 
-- [Investigator workspace](demo/investigator-demo.js) handles entries and consent. `scheduleProgress` simulates receipts with a timer. `timeline` checks the day, the presence of a fixed sample address and both checkboxes. `renderAlert` displays the result. `clearDemo` resets the workspace when leaving the page.
+- [Investigator workspace](demo/investigator-demo.js) handles local entries and alert settings. `scheduleProgress` simulates receipts with a timer. `timeline` checks the day, whether the fixed sample is active and both sides’ alert settings. `renderAlert` displays the result. `clearDemo` resets the workspace when leaving the page.
 - [Partner view](demo/receiving-agency-demo.js) reads a scenario label such as `#harbor-alert` from the link and displays a preset example. Anyone can change that label. It is a display control, never proof of consent or delivery.
 - [Product page example](demo/demo.js) switches between preset scenes in the [short walkthrough](https://silentoverlap.com/silentwatch.html#example). The full marketing page, contact form and site navigation destinations are outside this snapshot.
 

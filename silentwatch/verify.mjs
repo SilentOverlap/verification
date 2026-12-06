@@ -4,11 +4,11 @@ import { readFile } from 'node:fs/promises';
 
 const assets = [
   'investigator-demo.html',
-  'investigator-demo.js?v=clear-history',
+  'investigator-demo.js?v=watch-manage',
   'receiving-agency-demo.html',
   'receiving-agency-demo.js?v=watch-alerts',
-  'demo.js?v=watch-alerts',
-  'investigator-demo.css?v=watch-activity',
+  'demo.js?v=watch-manage',
+  'investigator-demo.css?v=watch-manage',
   'site.css?v=site-review',
   'mark.svg',
 ];

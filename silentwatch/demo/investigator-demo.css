@@ -230,8 +230,17 @@
   overflow-wrap: anywhere;
 }
 .so-shell .so-local-case { font-size: .88rem; }
-.so-shell .so-consents { display: grid; gap: .5rem; min-width: 0; }
-.so-shell .so-consents .so-address { min-width: 0; margin: 0; font-size: .85rem; }
+.so-shell details { margin-top: 1rem; padding-block: .8rem; }
+.so-shell summary { color: var(--so-action); font-size: .93rem; }
+.so-shell details p { padding: .5rem 0; }
+.so-shell [data-entries] { padding: 0; list-style: none; margin: 0; }
+.so-shell [data-entries] li { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--so-edge); padding-block: .7rem; }
+.so-shell [data-entries] code { flex: 1 1 22rem; min-width: 0; font-size: .85rem; }
+.so-shell [data-entries] button { font-size: .875rem; min-height: 44px; border: 1px solid var(--so-edge); color: var(--so-ink); background: var(--so-panel); padding: .4rem .8rem; border-radius: .45rem; }
+.so-shell [data-entries] button:last-child { color: var(--so-error); }
+.so-shell [data-details] { margin: 0; border: none; }
+.so-shell [data-details] .so-layout { margin-top: 1rem; }
+.so-shell [data-scenario] code { font-size: .8rem; }
 .so-shell .so-receipt-section { border-top: 1px solid var(--so-edge); }
 .so-shell .so-alerts .so-layout { margin-top: 1.25rem; }
 .so-shell .so-alerts .so-panel { min-width: 0; margin: 0; }
@@ -245,54 +254,11 @@
 .so-shell .so-alerts [data-alert-status]:focus-visible { outline: 2px solid var(--mint); }
 .so-shell [data-notice] { display: grid; gap: .7rem; }
 
-.so-demo-switch {
-  display: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 1rem;
-  margin-top: .85rem;
-  padding: .3rem 1rem;
-  border: 1px dashed #a75e71;
-  border-radius: 8px;
-  background: #251b2a;
-  color: #ff9da8;
-  font-size: .9rem;
-}
-.so-demo-switch a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-underline-offset: .2em;
-}
-.so-demo-switch a:focus-visible { outline-color: currentColor; }
-
-.so-demo-scenarios {
-  display: flex;
-  margin: 0 0 .85rem;
-}
-.so-demo-scenarios fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1rem;
-  margin: 0;
-}
-.so-demo-scenarios label {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  min-height: 44px;
-  margin: 0;
-}
-.so-demo-scenarios input {
-  position: static;
-  opacity: 1;
-  color: inherit;
-  accent-color: currentColor;
-}
-.so-demo-scenarios input:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
+.so-alternate summary { color: var(--mint); }
+.so-alternate fieldset { display: flex; gap: 1rem; flex-wrap: wrap; margin: .6rem 0 0; }
+.so-alternate label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; }
+.so-alternate input { position: static; opacity: 1; accent-color: var(--mint); }
+.so-alternate input:focus-visible { outline: 2px solid var(--mint); }
 
 .so-shell .so-details > .so-quota-row {
   position: relative;

@@ -7,7 +7,7 @@
     const local = first ? 'Agency A' : 'Agency B';
     const values = [
       alert ? 'Watchlist alert' : 'No alerts to display.',
-      alert ? 'Both investigators opted in. ' + local + ' sees its own matching address and the partner agency.'
+      alert ? 'Both investigators have alerts on. ' + local + ' sees its own matching address and the partner agency.'
         : 'Monitoring continues. A quiet watchlist does not reveal whether another agency has the same address.',
       'Local investigation', first ? 'DEMO-A-042' : 'DEMO-B-017',
       alert ? 'Partner agency' : 'Monitoring', alert ? (first ? 'Agency B' : 'Agency A') : 'Active',

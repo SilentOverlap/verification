@@ -11,7 +11,7 @@ Inspect what runs in your browser at [SilentOverlap](https://silentoverlap.com/)
 
 **SilentCompare** processes the lists in the participants’ browsers. Each browser displays the items it has in common with the other list. The [relay](silentcompare/experiments/relay/relay.mjs) handles temporary credentials, public keys, encrypted messages and delivery status. It clears messages after both browsers acknowledge receipt, cancellation before completion, or the ten-minute session deadline. A delivery receipt with the session ID and one-way digests of temporary credentials can remain in memory for up to 30 seconds after completion.
 
-**SilentWatch is in development.** The [workspace](silentwatch/demo/investigator-demo.js) checks for a preset sample address and both opt-ins. The [partner view](silentwatch/demo/receiving-agency-demo.js) shows a scripted example. These files demonstrate the intended experience. They do not operate a live watchlist network.
+**SilentWatch is in development.** The [workspace](silentwatch/demo/investigator-demo.js) checks for a preset sample address and whether both investigators have alerts enabled. The [partner view](silentwatch/demo/receiving-agency-demo.js) shows a scripted example. These files demonstrate the intended experience. They do not operate a live watchlist network.
 
 The [privacy notice](https://silentoverlap.com/privacy.html) covers hosting metadata and the separate interest form. This repository contains no submission records.
 
