@@ -11,6 +11,12 @@
   const partnerConsent = root.querySelector('[data-partner-consent]');
   const advance = root.querySelector('[data-advance]');
   const entries = root.querySelector('[data-entries]');
+  const management = root.querySelector('[data-manage]');
+  const controls = root.querySelector('[data-controls]');
+  const closeCase = root.querySelector('[data-close-case]');
+  const closePrompt = root.querySelector('[data-close-prompt]');
+  const cancelClose = root.querySelector('[data-cancel-close]');
+  const closed = root.querySelector('[data-closed]');
   const current = root.querySelector('[data-current]');
   const links = document.querySelectorAll('[data-receiver-link], [data-receiver-receipt]');
   function receiverLinks(active) {
@@ -36,7 +42,10 @@
     for (const page of pages) page.hidden = page.dataset.page !== screen;
     alertPanel.hidden = screen !== 'receipt';
     receiverLinks(!alertPanel.hidden);
-    if (screen === 'intake') updateSummary();
+    if (screen === 'intake') {
+      promptClosure(false);
+      updateSummary();
+    }
   }
 
   const base58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -182,7 +191,7 @@
 
   function updateProgress() {
     const done = receipt.completed === receipt.total;
-    root.querySelector('[data-controls]').disabled = !done;
+    controls.disabled = closeCase.disabled = !done || receipt.closed;
     progress.max = receipt.total;
     progress.value = receipt.completed;
     text('status', done ? 'Setup complete' : 'Processing');
@@ -193,20 +202,68 @@
 
   function renderAlert(allowed) {
     receipt.alert = allowed;
+    receipt.earlier = false;
     const notice = root.querySelector('[data-match-notice]');
     notice.hidden = !allowed;
     notice.textContent = allowed ? sample : '';
     text('alert-status', allowed ? 'Both investigators receive an alert. Your partner is ' + receipt.partner + '.' : 'No alerts to display.');
+    text('receiver-receipt', 'View the partner’s workspace (new tab)');
     receiverLinks(true);
   }
   function monitoring() {
     const count = receipt.entries.size;
+    const enabled = [...receipt.entries.values()].filter(Boolean).length;
     text('active-count', count);
-    text('monitoring', !count ? 'Watchlist empty. Monitoring has stopped.' :
+    text('monitoring', receipt.closed ? 'Monitoring has stopped.' :
+      !count ? 'Watchlist empty. Monitoring has stopped.' :
       receipt.completed < receipt.total ? 'Checking with partner agencies…' :
-      'Monitoring ' + count + (count === 1 ? ' address.' : ' addresses.'));
+      !enabled ? 'All alerts paused.' :
+      enabled + (enabled === 1 ? ' address' : ' addresses') + ' with alerts on.' +
+      (enabled < count ? ' ' + (count - enabled) + ' paused.' : ''));
     root.querySelector('[data-missing]').hidden = receipt.entries.has(sample);
+    if (receipt.alert && !receipt.earlier && !receipt.entries.get(sample)) {
+      receipt.earlier = true;
+      text('alert-status', 'Earlier alert from ' + receipt.partner + '. Both investigators received this alert.');
+      text('receiver-receipt', 'View the partner’s earlier alert (new tab)');
+    }
   }
+
+  function promptClosure(show) {
+    closePrompt.hidden = !show;
+    closeCase.hidden = show;
+    closeCase.setAttribute('aria-expanded', String(show));
+    text('close-number', show ? root.querySelector('[data-result-case]').textContent : '');
+    if (show) cancelClose.focus();
+  }
+  closeCase.addEventListener('click', () => promptClosure(true));
+  cancelClose.addEventListener('click', () => {
+    promptClosure(false);
+    closeCase.focus();
+  });
+  management.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !closePrompt.hidden) cancelClose.click();
+  });
+  management.addEventListener('toggle', () => {
+    if (!management.open) promptClosure(false);
+  });
+  root.querySelector('[data-confirm-close]').addEventListener('click', () => {
+    if (!receipt || receipt.closed || receipt.completed !== receipt.total ||
+        closePrompt.hidden || !management.open || alertPanel.hidden) return;
+    receipt.closed = true;
+    receipt.entries.clear();
+    entries.replaceChildren();
+    text('change', '');
+    text('stage', 'Investigation closed');
+    promptClosure(false);
+    management.hidden = controls.hidden = controls.disabled = closeCase.disabled = true;
+    closed.hidden = false;
+    monitoring();
+    // Start a separate fictional scenario on the next submission. Leave the
+    // completed receipt and any previously delivered notice untouched.
+    form.reset();
+    caseInput.value = 'DEMO-A-' + sequence;
+    closed.focus();
+  });
 
   function manage() {
     entries.replaceChildren();
@@ -224,6 +281,7 @@
         const next = !receipt.entries.get(value);
         receipt.entries.set(value, next);
         toggle.textContent = next ? 'Pause alerts' : 'Resume alerts';
+        monitoring();
         text('change', next ? 'Alerts enabled for future checks.' : 'Alerts paused for this address.');
       });
       remove.addEventListener('click', () => {
@@ -246,6 +304,7 @@
   }
 
   function timeline(later) {
+    if (receipt.closed) return;
     receipt.later = later;
     text('stage', later ? 'Day 8 · Watchlist check' : 'Day 1 · Watchlist added');
     root.querySelector('[data-scenario]').hidden = receipt.current;
@@ -356,7 +415,10 @@
     const requestId = 'SO-DEMO-' + String(sequence++).padStart(4, '0');
     receipt = {agency: recipients[0].dataset.agency, partner: recipients[0].value,
       entries: new Map(addresses.map(a => [a.value, true])), current: current.checked,
-      completed: 0, total: recipients.length};
+      completed: 0, total: recipients.length, closed: false};
+    promptClosure(false);
+    closed.hidden = true;
+    management.hidden = controls.hidden = false;
     text('sample', sample);
     text('change', '');
     partnerConsent.checked = true;
@@ -384,6 +446,9 @@
   // receipt text even with autocomplete disabled. Restore only the fixtures.
   function clearDemo() {
     clearTimeout(completionTimer);
+    promptClosure(false);
+    closed.hidden = true;
+    management.hidden = controls.hidden = false;
     receipt = undefined;
     sequence = 145;
     entries.replaceChildren();

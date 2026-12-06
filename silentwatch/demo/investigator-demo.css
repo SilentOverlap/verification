@@ -238,6 +238,14 @@
 .so-shell [data-entries] code { flex: 1 1 22rem; min-width: 0; font-size: .85rem; }
 .so-shell [data-entries] button { font-size: .875rem; min-height: 44px; border: 1px solid var(--so-edge); color: var(--so-ink); background: var(--so-panel); padding: .4rem .8rem; border-radius: .45rem; }
 .so-shell [data-entries] button:last-child { color: var(--so-error); }
+.so-shell .so-close-case { border-top: 1px solid var(--so-edge); padding-top: 1rem; overflow-wrap: anywhere; }
+.so-shell .so-close-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .5rem; }
+.so-shell .so-close-case button { font-size: .9rem; min-height: 44px; border: 1px solid var(--so-edge); background: var(--so-panel); color: var(--so-ink); border-radius: .45rem; padding: .5rem .85rem; }
+.so-shell .so-close-case [data-close-case] { color: var(--so-error); }
+.so-shell .so-close-case [data-confirm-close] { background: var(--so-error); color: var(--so-on-action); font-weight: 680; }
+.so-shell .so-closed { border-left: 3px solid var(--so-action); padding: .8rem 1rem; background: var(--so-panel); }
+.so-shell .so-closed:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.so-shell .so-alerts .so-layout:has([data-controls][hidden]) { grid-template-columns: 1fr; }
 .so-shell [data-details] { margin: 0; border: none; }
 .so-shell [data-details] .so-layout { margin-top: 1rem; }
 .so-shell [data-scenario] code { font-size: .8rem; }

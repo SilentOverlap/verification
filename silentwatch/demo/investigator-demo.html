@@ -7,8 +7,8 @@
 <title>Investigator demo | SilentWatch</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css?v=site-review">
-<link rel="stylesheet" href="investigator-demo.css?v=watch-manage">
-<script src="investigator-demo.js?v=watch-manage" defer></script>
+<link rel="stylesheet" href="investigator-demo.css?v=case-closure">
+<script src="investigator-demo.js?v=case-closure" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -111,6 +111,7 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
           <code class="so-address" data-match-notice hidden></code>
         </div>
         <p class="so-field-note" aria-live="polite" data-monitoring></p>
+        <p class="so-closed" data-closed tabindex="-1" hidden>All entries for this investigation have been removed from future checks. To try another case, select <strong>Demo setup</strong>.</p>
         <a data-receiver-receipt href="receiving-agency-demo.html" target="_blank" rel="noopener noreferrer">View the partner’s workspace (new tab)</a>
       </div>
       <fieldset class="so-panel" disabled data-controls>
@@ -129,6 +130,17 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
       <p class="so-field-note">Pause alerts or remove an address from future checks. Earlier alerts cannot be recalled.</p>
       <ul data-entries></ul>
       <p role="status" data-change></p>
+      <div class="so-close-case">
+        <button type="button" data-close-case aria-controls="so-close-prompt" aria-expanded="false" disabled>Close investigation</button>
+        <div id="so-close-prompt" data-close-prompt role="group" aria-labelledby="so-close-title" aria-describedby="so-close-help" hidden>
+          <h2 id="so-close-title">Close investigation <span data-close-number></span>?</h2>
+          <p id="so-close-help">This stops future checks for every address in this investigation, including paused entries. Earlier alerts and the original receipt stay visible in this demo. You can’t reopen this investigation.</p>
+          <div class="so-close-actions">
+            <button type="button" data-cancel-close>Cancel</button>
+            <button type="button" data-confirm-close>Confirm closure</button>
+          </div>
+        </div>
+      </div>
     </details>
   </section>
   <section class="so-page so-receipt-section" data-page="receipt" aria-label="Submission receipt" hidden>

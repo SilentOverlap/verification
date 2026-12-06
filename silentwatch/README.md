@@ -10,6 +10,10 @@
 4. Replay from day 1. Turn the partner’s alerts back on, resume your own and choose **Remove** for the second address before advancing. The address leaves future checks and the original submission receipt stays unchanged. Removing an entry after an alert leaves that earlier alert visible. All copies of a duplicate address are removed together. Submitting again from **Demo setup** starts a fresh scenario and enables alerts for every submitted address.
 5. For a match on day 1, reload the workspace, expand **Try a current match** and select the scenario before adding the entries. Use the browser’s Network panel to confirm the form sends no addresses when you submit, pause, remove or replay.
 
+## Close a fictional investigation
+
+After a match, open **Manage watchlist** and choose **Close investigation**. Cancel to keep monitoring, or confirm to stop future checks for every address in the case. The receipt keeps its original quota and completion totals. A delivered alert is labeled as an earlier alert. Repeat before day 8 to verify that closing a case without a match produces no alert. Starting another demo creates a separate scenario.
+
 ## Inspect the code
 
 - [Investigator workspace](demo/investigator-demo.js) handles local entries and alert settings. `scheduleProgress` simulates receipts with a timer. `timeline` checks the day, whether the fixed sample is active and both sides’ alert settings. `renderAlert` displays the result. `clearDemo` resets the workspace when leaving the page.
