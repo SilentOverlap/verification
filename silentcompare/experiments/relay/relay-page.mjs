@@ -1,5 +1,5 @@
 import { inviteHost, joinInvite } from '../session/session.mjs';
-import { comparisonItems } from '../browser-psi/psi.mjs';
+import { reviewList } from './list-review.mjs';
 import { drawInvite } from './invite-qr.mjs';
 
 const $ = id => document.getElementById(id);
@@ -79,6 +79,7 @@ function clear() {
   authorization = undefined;
   for (const name of ['begin', 'outgoing', 'verification', 'advance', 'result']) $(name).hidden = true;
   for (const name of ['outbound', 'incoming']) $(name).value = '';
+  renderReview();
   $('verification-code').textContent = '';
   $('copy-status').textContent = '';
   $('receipt-status').textContent = '';
@@ -348,19 +349,43 @@ $('codes-match').addEventListener('click', () => {
     $('verification-code').textContent = '';
     $('verification').hidden = true;
     $('advance').hidden = false;
+    updateReview();
     $('incoming').focus();
   });
 });
 
 const inputField = $('incoming');
-inputField.addEventListener('input', () => {
+function renderReview({count = '', duplicates = '', warnings = [], error = ''} = {}) {
+  // Announce changes to the summary, not every keystroke within an item.
+  for (const [id, value] of [['list-count', count], ['duplicate-count', duplicates], ['list-error', error]]) {
+    if ($(id).textContent !== value) $(id).textContent = value;
+  }
+  $('list-error').hidden = !error;
+  const list = $('list-warnings');
+  if (list.textContent !== warnings.join('')) {
+    list.replaceChildren(...warnings.map(message => {
+      const row = document.createElement('li');
+      row.textContent = message;
+      return row;
+    }));
+  }
+  list.hidden = !warnings.length;
+  if (error) inputField.setAttribute('aria-invalid', 'true');
+  else inputField.removeAttribute('aria-invalid');
+}
+
+function updateReview() {
+  if (stopped() || $('advance').hidden) return false;
   $('load-sample').disabled = inputField.value.length > 0;
-});
+  const review = reviewList(inputField.value);
+  renderReview(review);
+  return !review.error;
+}
+inputField.addEventListener('input', updateReview);
 $('load-sample').addEventListener('click', () => {
   if (stopped() || busy || !peer || $('advance').hidden || inputField.value.length) return;
   inputField.value = host ? 'Mini golf\nKaraoke\nPizza' : 'Pizza\nBowling\nKaraoke';
-  inputField.removeAttribute('aria-invalid');
-  $('load-sample').disabled = true;
+  updateReview();
   status('');
   inputField.focus();
 });
@@ -370,17 +395,13 @@ $('advance').addEventListener('submit', event => {
   run(async () => {
     const input = $('incoming');
     const text = input.value;
-    try {
-      comparisonItems(text);
-    } catch (error) {
-      input.setAttribute('aria-invalid', 'true');
-      status(error.message);
+    if (!updateReview()) {
       input.focus();
       return;
     }
-    input.removeAttribute('aria-invalid');
     input.value = '';
     $('advance').hidden = true;
+    renderReview();
     status('Waiting for your partner to agree.');
     await relay('PUT', '/consent', await peer.consent());
     await peer.receiveConsent(await receive('/consent'));

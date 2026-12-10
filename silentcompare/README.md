@@ -48,6 +48,10 @@ The browser draws the optional QR code from the same invitation link using [qrco
 
 The countdown uses the existing session deadline. Each browser can load a different fictional list into an empty field. Loading a sample does not submit it. See the [browser tests](experiments/relay/invitation-tools.test.mjs).
 
+## Local list checks
+
+The [list review](experiments/relay/list-review.mjs) counts distinct entries and repeated lines in the browser. It flags possible formatting issues without changing exact matching. [Browser tests](experiments/relay/list-review-browser.test.mjs) check isolation, cleanup, limits and corrections.
+
 ## Traffic limits
 
 Cloudflare applies separate counters to requests from the same connection IP address at each location. The current settings allow 30 invitation creations and joins combined per minute. Each ten-second window allows 900 reads, 180 writes and 60 cancellation requests in separate counters. These are approximate limits. People sharing a network may share the allowance.
