@@ -37,4 +37,4 @@ For general feedback, [open an issue](https://github.com/SilentOverlap/verificat
 
 For a possible security vulnerability, use the [private feedback form](https://silentoverlap.com/silentwatch.html#interest) to request a follow-up. Keep exploit details out of the form and public issues.
 
-This is a review snapshot dated December 6, 2026. Third-party license notices are in [notices](silentcompare/notices/).
+This is a review snapshot dated December 9, 2026. Third-party license notices are in [notices](silentcompare/notices/).
