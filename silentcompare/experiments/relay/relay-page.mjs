@@ -1,5 +1,6 @@
 import { inviteHost, joinInvite } from '../session/session.mjs';
 import { comparisonItems } from '../browser-psi/psi.mjs';
+import { drawInvite } from './invite-qr.mjs';
 
 const $ = id => document.getElementById(id);
 // The skip link is ordinary navigation. Never carry tracking parameters into an invitation.
@@ -17,6 +18,7 @@ let host;
 let peer;
 let busy = false;
 let expiry;
+let tick;
 let timing;
 let completed = false;
 
@@ -63,6 +65,10 @@ function status(message) {
 
 function clear() {
   clearTimeout(expiry);
+  clearTimeout(tick);
+  $('session-time').hidden = true;
+  $('countdown').textContent = '';
+  hideQR();
   timing = undefined;
   fragment = '';
   controller.abort();
@@ -97,6 +103,20 @@ function begin(clock) {
   $('begin').hidden = true;
   $('end').hidden = false;
   expiry = setTimeout(expire, remaining);
+  refreshTime();
+}
+
+function refreshTime() {
+  clearTimeout(tick);
+  if (!timing) return;
+  const left = timing.expires - timing.now();
+  if (left <= 0) return expire();
+  const seconds = Math.ceil(left / 1000);
+  const two = n => String(n).padStart(2, '0');
+  $('countdown').textContent = two(Math.floor(seconds / 60)) + ':' + two(seconds % 60);
+  $('session-time').classList.toggle('soon', seconds <= 60);
+  $('session-time').hidden = false;
+  tick = setTimeout(refreshTime, left - (seconds - 1) * 1000);
 }
 
 function elapsedClock() {
@@ -220,6 +240,7 @@ async function receive(stage) {
 }
 
 function verify() {
+  hideQR();
   $('copy-status').textContent = '';
   $('outbound').value = '';
   $('outgoing').hidden = true;
@@ -228,6 +249,29 @@ function verify() {
   $('verification-heading').focus();
   status('');
 }
+
+function hideQR() {
+  $('qr-panel').hidden = true;
+  const canvas = $('invite-qr');
+  canvas.width = canvas.height = 0;
+  $('toggle-qr').setAttribute('aria-expanded', 'false');
+  $('toggle-qr').textContent = 'Show QR code';
+}
+
+$('toggle-qr').addEventListener('click', () => {
+  if (stopped() || $('outgoing').hidden || !$('outbound').value) return;
+  if (!$('qr-panel').hidden) return hideQR();
+  try {
+    drawInvite($('invite-qr'), $('outbound').value);
+    if (stopped()) return;
+    $('qr-panel').hidden = false;
+    $('toggle-qr').setAttribute('aria-expanded', 'true');
+    $('toggle-qr').textContent = 'Hide QR code';
+  } catch {
+    hideQR();
+    $('copy-status').textContent = 'QR code unavailable. Copy the invitation link instead.';
+  }
+});
 
 $('copy-invite').addEventListener('click', async () => {
   const link = $('outbound');
@@ -308,6 +352,19 @@ $('codes-match').addEventListener('click', () => {
   });
 });
 
+const inputField = $('incoming');
+inputField.addEventListener('input', () => {
+  $('load-sample').disabled = inputField.value.length > 0;
+});
+$('load-sample').addEventListener('click', () => {
+  if (stopped() || busy || !peer || $('advance').hidden || inputField.value.length) return;
+  inputField.value = host ? 'Mini golf\nKaraoke\nPizza' : 'Pizza\nBowling\nKaraoke';
+  inputField.removeAttribute('aria-invalid');
+  $('load-sample').disabled = true;
+  status('');
+  inputField.focus();
+});
+
 $('advance').addEventListener('submit', event => {
   event.preventDefault();
   run(async () => {
@@ -366,11 +423,14 @@ function endSession() {
 }
 
 window.addEventListener('pagehide', endSession);
-document.addEventListener('visibilitychange', stopped);
-document.addEventListener('resume', stopped);
-window.addEventListener('focus', stopped);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hideQR();
+  refreshTime();
+});
+document.addEventListener('resume', refreshTime);
+window.addEventListener('focus', refreshTime);
 window.addEventListener('pageshow', event => {
-  stopped();
+  refreshTime();
   if (event.persisted) location.replace('./relay-session.html');
 });
 

@@ -33,3 +33,18 @@ main a { color: var(--accent) }
 .verification-warning strong { display: block }
 #codes-match { background: #fbbf24; border-color: #fbbf24 }
 #codes-match:hover { background: #fcd34d }
+[hidden] { display: none !important }
+#session-time { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; background: #152337; border: 1px solid var(--border); border-radius: .5rem; padding: .5rem .9rem; margin-bottom: 1rem; font-weight: 600 }
+#countdown { font: 700 1.15rem ui-monospace, monospace; color: var(--accent) }
+#session-time.soon #countdown { color: #fbbf24 }
+main :focus { scroll-margin-top: 5rem }
+@media (max-height: 30rem), (max-width: 19rem) { #session-time { position: static } }
+.secondary { color: var(--accent); background: transparent }
+.secondary:hover:enabled { background: #163443 }
+.secondary:disabled { color: #a9b9cc; border-color: var(--border); cursor: default }
+.list-heading { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between }
+#load-sample { font-size: .95rem; padding: .48rem .8rem }
+#qr-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.5rem; margin-block: 1rem }
+#qr-panel p { flex: 1 1 15rem; max-width: 34ch; margin: 0 }
+#invite-qr { display: block; width: min(100%, 372px); height: auto; image-rendering: pixelated; forced-color-adjust: none }
+@media (max-width: 403px) { #invite-qr { width: min(100%, 279px) } }
