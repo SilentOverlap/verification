@@ -47,8 +47,13 @@
 <label for="incoming">Your fictional list, one item per line</label>
 <button type="button" id="load-sample" class="secondary">Load sample list</button>
 </div>
-<textarea id="incoming" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="list-limit"></textarea>
-<p id="list-limit" class="hint">Try the sample on both devices or enter up to 128 distinct items. Use the same capitalization and punctuation. Spaces at the start and end of each line are ignored.</p>
+<textarea id="incoming" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="list-limit list-count duplicate-count list-error list-warnings"></textarea>
+<div id="list-review" aria-live="polite">
+  <div class="list-counts"><strong id="list-count"></strong><span id="duplicate-count"></span></div>
+  <p id="list-error" hidden></p>
+  <ul id="list-warnings" hidden></ul>
+</div>
+<p id="list-limit" class="hint">Try the sample on both devices or enter your own fictional items. Capitalization, punctuation and internal spaces must match. Blank lines and spaces at either end are ignored.</p>
 <p id="consent-description"><strong>Compare only with someone you trust.</strong> After you both agree, each person sees only the matches. Your full list stays in this browser. A partner can test guesses by including them in their list.</p>
 <button type="submit" aria-describedby="consent-description">Agree and compare</button>
 </form>

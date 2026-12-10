@@ -48,3 +48,10 @@ main :focus { scroll-margin-top: 5rem }
 #qr-panel p { flex: 1 1 15rem; max-width: 34ch; margin: 0 }
 #invite-qr { display: block; width: min(100%, 372px); height: auto; image-rendering: pixelated; forced-color-adjust: none }
 @media (max-width: 403px) { #invite-qr { width: min(100%, 279px) } }
+.list-counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .8rem; color: #bdcadd; font-size: .94rem }
+#list-count { color: var(--accent) }
+#incoming[aria-invalid=true] { border-color: #fda4af }
+#incoming[aria-invalid=true] + #list-review #list-count, #list-error { color: #fecdd3 }
+#list-error { margin: .5rem 0 0; font-weight: 650 }
+#list-warnings { padding: .6rem 1rem .6rem 2rem; margin: .55rem 0 0; border-left: .2rem solid #fbbf24; color: #fef3c7; background: #2a2114 }
+#list-warnings li + li { margin-top: .25rem }
