@@ -265,7 +265,7 @@ $('create').addEventListener('click', () => run(async () => {
   url.hash = encodeURIComponent(JSON.stringify({ invitation, access }));
   $('outbound').value = url.href;
   $('outgoing').hidden = false;
-  status('Waiting for your partner to join.');
+  status('Waiting for your partner to join. This page will update automatically once your partner joins the session.');
   const accepted = await host.accept(await receive('/response'));
   if (stopped()) return accepted.close();
   peer = accepted;
