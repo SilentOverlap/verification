@@ -17,6 +17,7 @@
 <h1>Compare with a partner</h1>
 <p class="note"><strong>Use fictional data in this preview.</strong> We recommend keeping personal, confidential, and sensitive data out of this preview. Share the invitation privately. Keep both tabs open. The session and results expire ten minutes after the invitation is created.</p>
 <noscript>Enable JavaScript to create or join a comparison.</noscript>
+<div id="session-time" hidden><span>Time left in this session</span><strong id="countdown" role="timer" aria-label="Time remaining" aria-live="off"></strong></div>
 <section id="begin" aria-label="Start a session">
 <button id="create" type="button" hidden>Create invitation</button>
 <button id="join" type="button" hidden>Join session</button>
@@ -24,9 +25,16 @@
 <section id="outgoing" hidden>
 <label for="outbound">Invitation link for your partner</label>
 <textarea id="outbound" rows="3" readonly spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+<div class="actions">
 <button id="copy-invite" type="button">Copy invitation link</button>
+<button id="toggle-qr" type="button" class="secondary" aria-expanded="false" aria-controls="qr-panel">Show QR code</button>
+</div>
 <span id="copy-status" role="status"></span>
-<p class="hint">Send your partner this link.</p>
+<p class="hint">Send the link privately or let your partner scan the QR code in person.</p>
+<div id="qr-panel" hidden>
+<canvas id="invite-qr" width="0" height="0" role="img" aria-label="QR code for the invitation link above"></canvas>
+<p>Scan with your phone’s camera, open the link and select <strong>Join session</strong>. Show this code only to your partner.</p>
+</div>
 </section>
 <section id="verification" aria-labelledby="verification-heading" hidden>
 <h2 id="verification-heading" tabindex="-1">Check the pairing code</h2>
@@ -35,9 +43,12 @@
 <button id="codes-match" type="button" aria-describedby="code-help">Codes match</button>
 </section>
 <form id="advance" autocomplete="off" hidden>
+<div class="list-heading">
 <label for="incoming">Your fictional list, one item per line</label>
+<button type="button" id="load-sample" class="secondary">Load sample list</button>
+</div>
 <textarea id="incoming" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="list-limit"></textarea>
-<p id="list-limit" class="hint">Up to 128 distinct items. Use the same capitalization and punctuation. Spaces at the start and end of each line are ignored.</p>
+<p id="list-limit" class="hint">Try the sample on both devices or enter up to 128 distinct items. Use the same capitalization and punctuation. Spaces at the start and end of each line are ignored.</p>
 <p id="consent-description"><strong>Compare only with someone you trust.</strong> After you both agree, each person sees only the matches. Your full list stays in this browser. A partner can test guesses by including them in their list.</p>
 <button type="submit" aria-describedby="consent-description">Agree and compare</button>
 </form>

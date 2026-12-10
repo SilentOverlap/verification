@@ -42,6 +42,12 @@ The relay can see routing, timing, temporary access credentials, public keys and
 
 The checks do not establish that a participant entered truthful data. A partner can test guesses. A modified browser, compromised device or changed website can defeat assumptions. Simultaneous receipt is not guaranteed. Verification of ordered responses is one protocol check, not a proof of security against all malicious participants.
 
+## Invitation tools
+
+The browser draws the optional QR code from the same invitation link using [qrcode-generator 2.0.4](experiments/relay/vendor/qrcode.mjs). The [drawing code and license](experiments/relay/invite-qr.mjs) are bundled locally. The QR code grants the same access as the invitation, so keep it private. It does not replace the pairing code check.
+
+The countdown uses the existing session deadline. Each browser can load a different fictional list into an empty field. Loading a sample does not submit it. See the [browser tests](experiments/relay/invitation-tools.test.mjs).
+
 ## Traffic limits
 
 Cloudflare applies separate counters to requests from the same connection IP address at each location. The current settings allow 30 invitation creations and joins combined per minute. Each ten-second window allows 900 reads, 180 writes and 60 cancellation requests in separate counters. These are approximate limits. People sharing a network may share the allowance.
