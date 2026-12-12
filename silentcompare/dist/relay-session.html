@@ -45,18 +45,36 @@
 <form id="advance" autocomplete="off" hidden>
 <div class="list-heading">
 <label for="incoming">Your fictional list, one item per line</label>
+<div class="actions">
+<input type="file" id="list-file" accept=".txt,.csv,text/plain,text/csv" hidden>
+<button type="button" id="choose-file" class="secondary" aria-haspopup="dialog">Import TXT or CSV</button>
 <button type="button" id="load-sample" class="secondary">Load sample list</button>
 </div>
+</div>
+<div id="file-status" role="status"></div>
 <textarea id="incoming" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="list-limit list-count duplicate-count list-error list-warnings"></textarea>
 <div id="list-review" aria-live="polite">
   <div class="list-counts"><strong id="list-count"></strong><span id="duplicate-count"></span></div>
   <p id="list-error" hidden></p>
   <ul id="list-warnings" hidden></ul>
 </div>
+<button type="button" id="deduplicate" class="secondary" hidden>Remove duplicates</button>
 <p id="list-limit" class="hint">Try the sample on both devices or enter your own fictional items. Capitalization, punctuation and internal spaces must match. Blank lines and spaces at either end are ignored.</p>
 <p id="consent-description"><strong>Compare only with someone you trust.</strong> After you both agree, each person sees only the matches. Your full list stays in this browser. A partner can test guesses by including them in their list.</p>
 <button type="submit" aria-describedby="consent-description">Agree and compare</button>
 </form>
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <h2 id="import-title">Review your file</h2>
+  <p>This file stays on your device. Only the items you add will go into your draft.</p>
+  <label id="column-label">Column to import<select id="file-column"></select></label>
+  <label id="header-label"><input type="checkbox" id="skip-header"> Skip the first row (column headings)</label>
+  <p id="import-count" role="status"></p>
+  <pre id="import-preview" aria-label="Items to add" tabindex="0"></pre>
+  <div class="actions">
+    <button type="button" id="add-file">Add to list</button>
+    <button type="button" id="cancel-file" class="secondary">Cancel</button>
+  </div>
+</dialog>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="result" hidden aria-labelledby="result-heading">
 <h2 id="result-heading">Shared items</h2>

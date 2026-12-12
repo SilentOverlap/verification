@@ -50,6 +50,10 @@ The countdown uses the existing session deadline. Each browser can load a differ
 
 ## Local list checks
 
+The [file reader](experiments/relay/list-file.mjs) opens UTF-8 TXT and comma-separated CSV files up to 64 KiB locally. Each row must fit on one line. Choose one of up to 32 columns and optionally skip the first row. The preview appends to the draft only after confirmation. Removing duplicates keeps the first occurrence, using the same trimming and case rules as matching. Neither operation uploads a file or begins a comparison.
+
+You can test this by importing a fictional CSV with a unique value in a second column and canceling before adding it. Check that your draft is unchanged. Repeat, select just the first column and add it. The file name, unused values and selected entries should never appear in the browser's network requests. The application can clear its own preview and references, but cannot erase your original file or control an operating system’s recent files list.
+
 The [list review](experiments/relay/list-review.mjs) counts distinct entries and repeated lines in the browser. It flags possible formatting issues without changing exact matching. [Browser tests](experiments/relay/list-review-browser.test.mjs) check isolation, cleanup, limits and corrections.
 
 ## Traffic limits

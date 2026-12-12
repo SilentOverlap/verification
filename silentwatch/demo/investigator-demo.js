@@ -190,6 +190,10 @@
     text('quota', addresses.length);
     text('recipient-count', recipients.length);
     error.hidden = true;
+    for (const input of form.querySelectorAll('[aria-errormessage="so-error"]')) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-errormessage');
+    }
   }
 
   function updateProgress() {
@@ -211,7 +215,8 @@
     notice.textContent = allowed ? sample : '';
     text('alert-status', allowed ? 'Both investigators receive an alert. Your partner is ' + receipt.partner + '.' : 'No alerts to display.');
     text('receiver-receipt', 'View the partner’s workspace (new tab)');
-    receiverLinks(true);
+    // A pending receipt can complete after the investigator returns to setup.
+    receiverLinks(!alertPanel.hidden);
   }
   function monitoring() {
     const count = receipt.entries.size;
@@ -271,8 +276,10 @@
     monitoring();
     // Start a separate fictional scenario on the next submission. Leave the
     // completed receipt and any previously delivered notice untouched.
-    form.reset();
-    caseInput.value = 'DEMO-A-' + sequence;
+    if (!receipt.draftChanged) {
+      form.reset();
+      caseInput.value = 'DEMO-A-' + sequence;
+    }
     closed.focus();
   });
 
@@ -298,7 +305,9 @@
       remove.addEventListener('click', () => {
         receipt.entries.delete(value);
         // A repeated input is one monitored address. Preserve the original quota receipt.
-        addressInput.value = submission().addresses.filter(a => a.value !== value).map(a => a.value).join('\n');
+        if (!receipt.draftChanged) {
+          addressInput.value = submission().addresses.filter(a => a.value !== value).map(a => a.value).join('\n');
+        }
         const focus = row.nextElementSibling?.querySelector('button') || row.previousElementSibling?.querySelector('button');
         row.remove();
         monitoring();
@@ -441,7 +450,13 @@
   }
 
   for (const item of nav) item.addEventListener('click', () => show(item.dataset.screen));
-  form.addEventListener('input', updateSummary);
+  function editSetup() {
+    // Setup can hold a new, unsent case while the last watchlist is still visible.
+    if (receipt) receipt.draftChanged = true;
+    updateSummary();
+  }
+  form.addEventListener('input', editSetup);
+  // A focus change can commit an earlier edit after a keyboard submission.
   form.addEventListener('change', updateSummary);
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -460,6 +475,8 @@
     if (problem) {
       error.textContent = problem[0];
       error.hidden = false;
+      problem[1].setAttribute('aria-invalid', 'true');
+      problem[1].setAttribute('aria-errormessage', error.id);
       problem[1].focus();
       return;
     }

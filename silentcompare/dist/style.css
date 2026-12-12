@@ -22,6 +22,7 @@ button { font: inherit; font-weight: 700; padding: .6rem .95rem; border: 1px sol
 button[type=reset] { color: inherit; background: transparent; border-color: var(--border) }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
 #result { border: 1px solid var(--border); background: #111d2d; border-radius: .65rem; padding: .35rem 1rem; overflow-wrap: anywhere }
+#matches li { white-space: pre-wrap; unicode-bidi: plaintext }
 #status { min-height: 1.5rem }
 @media (max-width: 42rem) { .lists { grid-template-columns: 1fr } }
 
@@ -43,7 +44,17 @@ main :focus { scroll-margin-top: 5rem }
 .secondary:hover:enabled { background: #163443 }
 .secondary:disabled { color: #a9b9cc; border-color: var(--border); cursor: default }
 .list-heading { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between }
-#load-sample { font-size: .95rem; padding: .48rem .8rem }
+#advance .secondary { font-size: .95rem; padding: .48rem .8rem }
+#file-status:not(:empty), #deduplicate { margin-top: .6rem }
+#import-dialog { background: #111d2d; color: inherit; border: 1px solid var(--border); border-radius: .8rem; width: min(32rem, 94vw); padding: clamp(1rem, 4vw, 1.6rem); overflow-wrap: anywhere }
+#import-dialog::backdrop { background: #050c18cf }
+#import-dialog h2 { margin: 0 }
+#file-column, #import-preview { color: inherit; background: #0b1424; padding: .6rem; font: inherit; border-radius: .4rem; border: 1px solid var(--border) }
+#header-label { margin-block: .9rem; display: flex; gap: .5rem; align-items: center }
+#header-label input { width: 1.2rem; height: 1.2rem; flex: none }
+#import-preview { white-space: pre-wrap; max-height: 27vh; overflow: auto; overflow-wrap: anywhere }
+#import-count { color: var(--accent) }
+#add-file:disabled { opacity: .55; cursor: default }
 #qr-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.5rem; margin-block: 1rem }
 #qr-panel p { flex: 1 1 15rem; max-width: 34ch; margin: 0 }
 #invite-qr { display: block; width: min(100%, 372px); height: auto; image-rendering: pixelated; forced-color-adjust: none }

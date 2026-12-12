@@ -8,7 +8,7 @@
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css?v=site-review">
 <link rel="stylesheet" href="investigator-demo.css?v=authorization-expiry">
-<script src="investigator-demo.js?v=authorization-expiry" defer></script>
+<script src="investigator-demo.js?v=workspace-state" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -37,18 +37,18 @@
     <div class="so-heading">
       <p class="so-kicker">Investigator workspace</p>
       <h1 id="so-intake-title">Add to your watchlist</h1>
-      <p class="so-muted">Use the fictional entries below to try Agency A’s watchlist. Leaving the page clears the demo.</p>
+      <p class="so-muted">Use fictional entries to try Agency A’s watchlist. Submitting starts a new demo and replaces the previous one. Leaving the page clears the demo.</p>
     </div>
     <noscript><p class="so-muted">Enable JavaScript to try the demo.</p></noscript>
     <form class="so-layout" autocomplete="off" novalidate>
       <div class="so-form">
         <label for="so-case">Investigation number</label>
-        <input id="so-case" value="DEMO-A-042" maxlength="160" required>
+        <input id="so-case" value="DEMO-A-042" maxlength="160" spellcheck="false" autocorrect="off" autocapitalize="none" required>
         <label for="so-addresses">Cryptocurrency addresses</label>
         <textarea id="so-addresses" rows="5" aria-describedby="so-address-help" spellcheck="false" autocapitalize="none" autocorrect="off" required>0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
 0xb2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
 bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
-        <p id="so-address-help" class="so-field-note">One address per line. Keep the sample entries to see a match.</p>
+        <p id="so-address-help" class="so-field-note">One address per line, up to 100. Keep the sample entries to see a match.</p>
         <details><summary>Supported address formats</summary>
           <p>Mix Ethereum, Bitcoin, TRON, BNB, XRP, Solana and Monero addresses. The demo checks basic formatting only.</p>
         </details>
@@ -69,7 +69,7 @@ bc1qr5kh3jarx3ztlrpjnwdyhje37eekah234neukm</textarea>
           </div>
         </fieldset>
 
-        <p class="so-error" role="alert" hidden></p>
+        <p id="so-error" class="so-error" role="alert" hidden></p>
       </div>
 
       <aside class="so-panel" aria-labelledby="so-review-title">
