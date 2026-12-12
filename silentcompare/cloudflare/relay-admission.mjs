@@ -32,13 +32,19 @@ export async function forwardCompare(request, url, env) {
   }
   if (request.method === 'DELETE' && Number(request.headers.get('Content-Length')) > 0) return reject(400);
   if (Number(request.headers.get('Content-Length')) > 25_000) return reject(413);
+  const headers = new Headers();
   if (request.method !== 'POST' || match[2] === 'join') {
     if (!/^Bearer [0-9a-f]{64}$/.test(request.headers.get('Authorization') ?? '')) return reject(404);
+    headers.set('Authorization', request.headers.get('Authorization'));
   }
-  // Some runtimes expose an empty DELETE as a stream. Cancellation needs
-  // only the authorization header, so never forward a body for that method.
-  const forwarded = request.method === 'DELETE'
-    ? new Request(url, {method:'DELETE', headers:{Authorization:request.headers.get('Authorization')}})
-    : request;
+  // The connection address is used at the edge only. Construct a new request
+  // so client metadata, cookies and unrelated headers stay out of the mailbox.
+  const options = {method: request.method, headers};
+  if (request.method === 'POST' || request.method === 'PUT') {
+    if (request.headers.get('Content-Type') === 'application/json') headers.set('Content-Type', 'application/json');
+    options.body = request.body;
+    options.duplex = 'half';
+  }
+  const forwarded = new Request(url, options);
   return env.COMPARE_RELAY.getByName(match[1].slice(0, 2)).fetch(forwarded);
 }

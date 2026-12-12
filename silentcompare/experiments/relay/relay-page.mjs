@@ -1,12 +1,19 @@
 import { inviteHost, joinInvite } from '../session/session.mjs';
 import { reviewList } from './list-review.mjs';
+import { readListFile, appendColumn, removeDuplicates } from './list-file.mjs';
 import { drawInvite } from './invite-qr.mjs';
 
 const $ = id => document.getElementById(id);
-// The skip link is ordinary navigation. Never carry tracking parameters into an invitation.
-let fragment = location.hash === '#main' ? '' : location.hash.slice(1);
-if (fragment.length > 2048) fragment = 'invalid';
-if (fragment || location.search) history.replaceState(null, '', location.pathname);
+// A pasted invitation can be a same-document navigation. Scrub the current
+// history entry in both paths, including when the invitation cannot be used.
+function takeInvitation() {
+  const hash = location.hash;
+  const hasInvite = hash && hash !== '#main';
+  if (hasInvite || location.search) history.replaceState(null, '', location.pathname);
+  if (!hasInvite) return '';
+  return hash.length > 2049 ? 'invalid' : hash.slice(1);
+}
+let fragment = takeInvitation();
 const controller = new AbortController();
 const transientStatuses = [502, 503, 504];
 const reconnecting = 'Connection interrupted. Retrying…';
@@ -76,9 +83,11 @@ function clear() {
   peer?.close();
   host = undefined;
   peer = undefined;
+  id = undefined;
   authorization = undefined;
   for (const name of ['begin', 'outgoing', 'verification', 'advance', 'result']) $(name).hidden = true;
   for (const name of ['outbound', 'incoming']) $(name).value = '';
+  resetImport();
   renderReview();
   $('verification-code').textContent = '';
   $('copy-status').textContent = '';
@@ -181,7 +190,11 @@ async function relay(method, stage = '', data, token = authorization) {
         const response = await fetch('/relay/' + id + stage, {
           method, headers, signal, body, redirect: 'error', credentials: 'omit', cache: 'no-store',
         });
-        if (response.ok) return response.status === 204 ? undefined : await response.json();
+        if (response.ok) {
+          const result = response.status === 204 ? undefined : await response.json();
+          if (stopped()) controller.signal.throwIfAborted();
+          return result;
+        }
         if (response.status === 429) {
           // Only repeat an idempotent operation, using the original sealed message.
           const seconds = response.headers.get('Retry-After');
@@ -221,10 +234,14 @@ async function checkPartnerReceipt() {
         if (!controller.signal.aborted) field.textContent = 'Your partner’s browser confirmed receipt.';
         return;
       }
-      await new Promise(resolve => setTimeout(resolve, 750));
+      await waitForRetry(750);
     }
   } catch {
     // A missing confirmation does not change the result calculated in this browser.
+  } finally {
+    // Only the displayed result and expiry timer are needed after this point.
+    authorization = undefined;
+    id = undefined;
   }
   if (!controller.signal.aborted) {
     field.textContent = 'Partner receipt could not be confirmed. Check with your partner.';
@@ -235,7 +252,7 @@ async function receive(stage) {
   while (!controller.signal.aborted) {
     const message = await relay('GET', stage);
     if (message) return message;
-    await new Promise(resolve => setTimeout(resolve, 400));
+    await waitForRetry(400);
   }
   controller.signal.throwIfAborted();
 }
@@ -355,7 +372,98 @@ $('codes-match').addEventListener('click', () => {
 });
 
 const inputField = $('incoming');
+const fileDialog = $('import-dialog');
+const filePicker = $('list-file');
+let selection;
+let reading = false;
+
+function resetImport() {
+  selection = undefined;
+  reading = false;
+  filePicker.value = '';
+  $('choose-file').disabled = false;
+  $('advance').querySelector('button[type="submit"]').disabled = false;
+  $('file-column').replaceChildren();
+  $('skip-header').checked = false;
+  for (const name of ['file-status', 'import-preview', 'import-count']) $(name).textContent = '';
+  fileDialog.close();
+}
+
+function canEdit() {
+  return !stopped() && !busy && peer && !$('advance').hidden;
+}
+
+function previewColumn() {
+  if (!canEdit() || !selection) return;
+  $('import-preview').textContent = '';
+  $('import-preview').hidden = true;
+  $('add-file').disabled = true;
+  try {
+    const next = appendColumn(inputField.value, selection.rows, $('file-column').selectedIndex, $('skip-header').checked);
+    $('import-preview').textContent = next.values.join('\n');
+    $('import-preview').hidden = false;
+    $('import-count').textContent = 'Rows to add · ' + next.values.length + '   /   Distinct items after import · ' + next.count + ' of 128';
+    $('add-file').disabled = false;
+    return next;
+  } catch (error) {
+    $('import-count').textContent = error.message;
+  }
+}
+
+$('choose-file').addEventListener('click', () => {
+  if (!canEdit() || reading || selection) return;
+  $('file-status').textContent = '';
+  filePicker.click();
+});
+filePicker.addEventListener('change', async () => {
+  const file = filePicker.files[0];
+  filePicker.value = '';
+  if (!file || !canEdit() || reading || selection) return;
+  reading = true;
+  $('choose-file').disabled = true;
+  $('advance').querySelector('button[type="submit"]').disabled = true;
+  $('file-status').textContent = 'Reading file in this browser…';
+  try {
+    const parsed = await readListFile(file);
+    if (!canEdit()) return;
+    reading = false;
+    selection = parsed;
+    $('file-status').textContent = '';
+    $('column-label').hidden = parsed.rows[0].length < 2;
+    $('header-label').hidden = !parsed.csv;
+    parsed.rows[0].forEach((_, index) => $('file-column').add(new Option('Column ' + (index + 1), index)));
+    previewColumn();
+    fileDialog.showModal();
+  } catch (error) {
+    if (!canEdit()) return;
+    const message = reading ? error.message : 'Could not open the preview. Paste your list instead.';
+    resetImport();
+    $('file-status').textContent = message;
+  }
+});
+$('file-column').addEventListener('change', previewColumn);
+$('skip-header').addEventListener('change', previewColumn);
+$('cancel-file').addEventListener('click', resetImport);
+fileDialog.addEventListener('cancel', resetImport);
+$('add-file').addEventListener('click', () => {
+  const next = previewColumn();
+  if (!next) return;
+  inputField.value = next.text;
+  resetImport();
+  updateReview();
+  $('file-status').textContent = 'Items added. Review your list before comparing.';
+  inputField.focus();
+});
+$('deduplicate').addEventListener('click', () => {
+  if (!canEdit() || $('deduplicate').hidden) return;
+  inputField.value = removeDuplicates(inputField.value);
+  updateReview();
+  $('file-status').textContent = 'Removed duplicates. Kept the first occurrence of each item.';
+  inputField.focus();
+});
+
 function renderReview({count = '', duplicates = '', warnings = [], error = ''} = {}) {
+  $('deduplicate').hidden = !(parseInt(duplicates, 10) > 0);
   // Announce changes to the summary, not every keystroke within an item.
   for (const [id, value] of [['list-count', count], ['duplicate-count', duplicates], ['list-error', error]]) {
     if ($(id).textContent !== value) $(id).textContent = value;
@@ -376,6 +484,7 @@ function renderReview({count = '', duplicates = '', warnings = [], error = ''} =
 
 function updateReview() {
   if (stopped() || $('advance').hidden) return false;
+  if (!reading) $('file-status').textContent = '';
   $('load-sample').disabled = inputField.value.length > 0;
   const review = reviewList(inputField.value);
   renderReview(review);
@@ -392,21 +501,25 @@ $('load-sample').addEventListener('click', () => {
 
 $('advance').addEventListener('submit', event => {
   event.preventDefault();
+  if (reading || selection || !canEdit()) return;
   run(async () => {
     const input = $('incoming');
-    const text = input.value;
+    let text = input.value;
     if (!updateReview()) {
       input.focus();
       return;
     }
     input.value = '';
     $('advance').hidden = true;
+    resetImport();
     renderReview();
     status('Waiting for your partner to agree.');
     await relay('PUT', '/consent', await peer.consent());
     await peer.receiveConsent(await receive('/consent'));
     status('Waiting for your partner’s comparison.');
-    await relay('PUT', '/offer', await peer.offer(text, backgroundParticipant));
+    const offer = peer.offer(text, backgroundParticipant);
+    text = undefined;
+    await relay('PUT', '/offer', await offer);
     await relay('PUT', '/reply', await peer.reply(await receive('/offer')));
     const reply = await receive('/reply');
     status('Checking your partner’s reply…');
@@ -422,6 +535,8 @@ $('advance').addEventListener('submit', event => {
     }
     if (stopped()) return;
     completed = true;
+    peer = undefined;
+    host = undefined;
     $('matches').replaceChildren(...items.map(item => {
       const entry = document.createElement('li');
       entry.textContent = item;
@@ -444,6 +559,17 @@ function endSession() {
 }
 
 window.addEventListener('pagehide', endSession);
+window.addEventListener('hashchange', () => {
+  const next = takeInvitation();
+  if (!next || stopped()) return;
+  if (busy || $('begin').hidden) {
+    status('This tab already has a session. Open a new invitation in a separate tab.');
+    return;
+  }
+  fragment = next;
+  $('create').hidden = true;
+  $('join').hidden = false;
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hideQR();
   refreshTime();

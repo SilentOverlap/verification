@@ -10,6 +10,8 @@ for (const [entry, output] of [
 ]) {
   const path = '../experiments/' + entry;
   await build({
+    // Stabilize esbuild's source annotations when invoked from a sibling checkout.
+    absWorkingDir: fromRoot('../'),
     stdin: {
       contents: await readFile(fromRoot(path), 'utf8'),
       resolveDir: fromRoot(path.slice(0, path.lastIndexOf('/') + 1)),

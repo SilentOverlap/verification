@@ -205,3 +205,69 @@ test('ending an invitation clears its QR code and timer and cancels the session'
   assert.equal(await host.isVisible('#invite-qr'), false);
   assert.equal(await host.inputValue('#outbound'), '');
 });
+
+test('an invitation opened in an idle tab is scrubbed and waits for an explicit join', { timeout: 25000 }, async t => {
+  const { host, guest, requests } = await session(t);
+  const invitation = await host.inputValue('#outbound');
+  const base = new URL(invitation);
+  base.hash = '';
+  await guest.goto(base.href);
+  await guest.locator('#create').waitFor();
+  // Changing only a fragment does not start the page scripts again.
+  await guest.evaluate(link => { location.href = link; }, invitation);
+  await guest.locator('#join').waitFor();
+  assert.ok(guest.url() === base.href);
+  assert.ok(await guest.isHidden('#create'));
+  await guest.locator('.skip').focus();
+  await guest.keyboard.press('Enter');
+  assert.ok(await guest.isVisible('#join'));
+  assert.equal(requests.filter(r => r.path.endsWith('/join')).length, 0);
+  await guest.click('#join');
+  await Promise.all([host, guest].map(page => page.locator('#verification-code').waitFor()));
+  assert.ok((await host.textContent('#verification-code')) === (await guest.textContent('#verification-code')));
+  assert.equal(requests.filter(r => r.path.endsWith('/join')).length, 1);
+});
+
+test('fragment changes neither expose an invitation nor replace an active draft', { timeout: 25000 }, async t => {
+  const { host, join, requests } = await session(t);
+  const link = await host.inputValue('#outbound');
+  await join();
+  await host.click('#codes-match');
+  await host.fill('#incoming', 'SYNTHETIC-DRAFT');
+  const before = requests.length;
+  await host.evaluate(url => { location.href = url; }, link);
+  await host.waitForFunction(() => !location.hash);
+  assert.equal(await host.inputValue('#incoming'), 'SYNTHETIC-DRAFT');
+  assert.ok(await host.isHidden('#begin'));
+  assert.equal(requests.length, before);
+  await host.click('#end');
+  await host.locator('#create').waitFor();
+  assert.equal(await host.inputValue('#incoming'), '');
+  assert.ok(await host.isHidden('#join'));
+});
+
+test('a late receipt clears an expired result before suspended timers resume', { timeout: 30000 }, async t => {
+  const { host, guest, join } = await session(t);
+  await join();
+  let late = false;
+  await host.route('**/relay/*/done', async route => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    // The device slept during this request. Move only wall time forward,
+    // leaving countdown and focus handlers paused until the response arrives.
+    const now = await host.evaluate(() => Date.now());
+    await host.clock.pauseAt(new Date(now + 500));
+    await host.clock.setSystemTime(new Date(now + 601000));
+    late = true;
+    await route.fulfill({ json: { confirmed: true } });
+  });
+  for (const page of [host, guest]) {
+    await page.click('#codes-match');
+    await page.click('#load-sample');
+    await page.getByRole('button', { name: 'Agree and compare' }).click();
+  }
+  await host.getByText(/This session expired/).waitFor({ timeout: 15000 });
+  assert.ok(late);
+  assert.equal(await host.locator('#matches li').count(), 0);
+  assert.equal(await host.textContent('#receipt-status'), '');
+  assert.ok(await host.isHidden('#result'));
+});

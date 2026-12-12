@@ -27,6 +27,6 @@ for (const [index,name] of names.entries()) {
 }
 const page = Buffer.from(html);
 assert.equal(createHash('sha256').update(page).digest('hex'),
-  '07f013152c1d3724b76a8db9de8eac1b1a334411fb373ceb273d534eaf1bad18', 'Comparison page changed');
+  '27e8ea76a8ede4dfd7460f03d6eff2b2c177b0311e1fc2d6560008a3931a5c3c', 'Comparison page changed');
 if (live) assert.ok(page.equals(await download('relay-session.html')), 'Live comparison page changed');
 console.log('relay-session.html',live?'matches snapshot and live site':'matches snapshot');

@@ -73,6 +73,11 @@ async function counts(page, distinct, duplicates) {
 }
 
 async function cleared(page) {
+  for (const id of ['file-status', 'import-count', 'import-preview', 'file-column']) {
+    assert.equal(await page.textContent('#' + id), '');
+  }
+  assert.equal(await page.inputValue('#list-file'), '');
+  assert.ok(await page.isHidden('#import-dialog'));
   assert.equal(await page.inputValue('#incoming'), '');
   assert.ok(await page.isHidden('#list-review'));
   for (const id of ['list-count', 'duplicate-count', 'list-warnings', 'list-error']) {
@@ -109,6 +114,81 @@ test('typing and samples update accessible local counts without sending draft de
     localStorage.length, sessionStorage.length, (await indexedDB.databases()).length,
     (await caches.keys()).length, document.cookie.length,
   ]), [0, 0, 0, 0, 0]);
+});
+
+const fixture = (text, ext='csv') => ({
+  name: 'REVIEW-FIXTURE.' + ext, mimeType: ext === 'csv' ? 'text/csv' : 'text/plain', buffer: Buffer.from(text),
+});
+
+test('local import appends only the chosen column and keeps duplicate removal private', {timeout: 45000}, async t => {
+  const { a, b, pages, requestsSincePairing } = await openPair(t);
+  await a.fill('#incoming','old');
+  const chooser = a.waitForEvent('filechooser');
+  await a.click('#choose-file');
+  await (await chooser).setFiles(fixture('unused,heading\r\nREVIEW-FIXTURE-1,"x,y"\r\nREVIEW-FIXTURE-2,old\r\nREVIEW-FIXTURE-3,<b>demo</b>'));
+  await a.selectOption('#file-column','1');
+  await a.check('#skip-header');
+  assert.equal(await a.textContent('#import-preview'),'x,y\nold\n<b>demo</b>');
+  assert.equal(await a.locator('#import-preview b').count(),0);
+  assert.ok(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth));
+  await a.click('#add-file');
+  await counts(a,3,1);
+  await a.locator('#deduplicate').press('Enter');
+  await counts(a,3,0);
+  assert.equal(await a.inputValue('#incoming'),'old\nx,y\n<b>demo</b>');
+  assert.equal(await a.textContent('#import-preview'),'');
+  await b.setInputFiles('#list-file',fixture('heading\nx,y\nREVIEW-FIXTURE-1','txt'));
+  await b.click('#add-file');
+  assert.equal(requestsSincePairing(),0);
+  for (const page of pages) {
+    await page.getByRole('button',{name:'Agree and compare'}).click();
+    await cleared(page);
+  }
+  for (const page of pages) {
+    await page.locator('#result').waitFor({timeout:20000});
+    assert.deepEqual(await page.locator('#matches li').allTextContents(), ['x,y']);
+  }
+});
+
+test('cancel, parse errors, column overflow and expiry never overwrite a draft or retain the file', {timeout:30000}, async t => {
+  const {a,requestsSincePairing} = await openPair(t);
+  await a.fill('#incoming','old');
+  await a.setInputFiles('#list-file',fixture('"missing'));
+  await a.getByText(/Check the CSV/).waitFor();
+  assert.equal(await a.inputValue('#incoming'),'old');
+  const rows = Array.from({length:128},(_,i)=>i + ',REVIEW-FIXTURE').join('\n');
+  await a.setInputFiles('#list-file',fixture(rows));
+  await a.getByText(/Enter no more/).waitFor();
+  assert.ok(await a.isDisabled('#add-file'));
+  await a.keyboard.press('Escape');
+  await a.locator('#import-dialog').waitFor({state:'hidden'});
+  assert.equal(await a.inputValue('#incoming'),'old');
+  assert.equal(await a.textContent('#file-column'),'');
+  await a.setInputFiles('#list-file',fixture(rows));
+  await a.selectOption('#file-column','1');
+  assert.ok((await a.textContent('#import-preview')).includes('REVIEW-FIXTURE'));
+  await a.clock.fastForward(601000);
+  await a.getByText(/This session expired/).waitFor();
+  await cleared(a);
+  assert.equal(requestsSincePairing(),0);
+});
+
+test('a file read completing after expiry cannot restore the preview', {timeout:30000}, async t => {
+  const {a} = await openPair(t);
+  await a.evaluate(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function() {
+      const bytes = await read.call(this);
+      return new Promise(resolve => {window.releaseFile = () => resolve(bytes);});
+    };
+  });
+  await a.setInputFiles('#list-file',fixture('REVIEW-FIXTURE,other'));
+  await a.waitForFunction(()=>!!window.releaseFile);
+  assert.ok(await a.isDisabled('#advance button[type=submit]'));
+  await a.clock.fastForward(601000);
+  await a.evaluate(()=>window.releaseFile());
+  await a.getByText(/This session expired/).waitFor();
+  await cleared(a);
 });
 
 test('warnings show line numbers without changing text or broadening exact matches', { timeout: 40000 }, async t => {

@@ -90,6 +90,27 @@ test('cancellation still works with an empty stream and forwards only authorizat
   assert.equal((await f.send('DELETE','',{'Content-Length':'0'},id,'')).status,204);
 });
 
+test('every relay stage strips client metadata and preserves only its required data',async()=>{
+  const f = fixture();
+  const methods = {POST:['','/join'],GET:['/response','/consent','/offer','/reply','/done'],PUT:['/consent','/offer','/reply','/done'],DELETE:['']};
+  for (const [method, paths] of Object.entries(methods)) for (const path of paths) {
+    const body = method === 'POST' || method === 'PUT' ? '{"fixture":"opaque"}' : undefined;
+    f.env.COMPARE_RELAY.getByName = () => ({async fetch(req) {
+      const expected = {};
+      if (method !== 'POST' || path) expected.authorization = 'Bearer '+'a'.repeat(64);
+      if (body) expected['content-type'] = 'application/json';
+      assert.deepEqual(Object.fromEntries(req.headers), expected);
+      assert.equal(await req.text(), body ?? '');
+      return new Response(null, {status:204});
+    }});
+    const response = await f.send(method,path,{
+      'Content-Type':'application/json', Cookie:'fixture=true', 'User-Agent':'demo',
+      'X-Forwarded-For':addr, 'CF-IPCountry':'XX', 'Referer':'https://local.invalid/private',
+    },id,body);
+    assert.equal(response.status,204);
+  }
+});
+
 test('missing and failing counters never silently allow requests',async()=>{
   const f=fixture();
   for(const bad of [undefined,{limit:async()=>({})},{limit:async()=>{throw Error('unavailable')}}]){
